@@ -2,6 +2,9 @@
 # Signed Release build of Upkeep (formerly Updater). Build products stay out of the iCloud-synced folder.
 # Usage: zsh build.sh      Output: ../Outputs/Upkeep-<version>.zip
 set -euo pipefail
+CHANNEL_ICON="$(zsh "$(cd "$(dirname "$0")" && pwd)/Scripts/channel-icon.sh")"
+ICON_CHANNEL="$(basename "$CHANNEL_ICON" .icns)"
+ICON_ASSET="AppIcon_${ICON_CHANNEL}"
 SOURCE_ROOT="${0:A:h}"
 DERIVED="${UPKEEP_BUILD_DIR:-/private/tmp/upkeep-build}"
 OUTPUT_ROOT="${UPKEEP_OUTPUT_ROOT:-$SOURCE_ROOT/../Outputs}"
@@ -18,7 +21,7 @@ CLI="$APP/Contents/Helpers/upkeep"
 /bin/rm -rf "$PRODUCTS"
 /usr/bin/xcodebuild -project "$SOURCE_ROOT/Upkeep.xcodeproj" -scheme Upkeep -configuration Release \
   -derivedDataPath "$DERIVED" -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
-  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$IDENTITY" DEVELOPMENT_TEAM="$TEAM" build
+  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$IDENTITY" DEVELOPMENT_TEAM="$TEAM" ASSETCATALOG_COMPILER_APPICON_NAME="$ICON_ASSET" build
 
 [[ -d "$APP" ]] || { print -u2 "Build did not produce $APP"; exit 1; }
 /usr/bin/codesign --verify --deep --strict "$APP"
