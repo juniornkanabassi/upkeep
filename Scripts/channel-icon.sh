@@ -11,7 +11,8 @@ if [[ "${UPKEEP_BETA:-0}" != 0 ]]; then
   [[ -z "$CHANNEL" || "$CHANNEL" == beta || "$CHANNEL" == β ]] || { print -u2 'Beta flag conflicts with icon channel'; exit 64; }
   CHANNEL=beta
 fi
-if [[ -z "$CHANNEL" ]]; then
+# PlistBuddy prints "File Doesn't Exist" on stdout for a missing plist, so only read one that exists.
+if [[ -z "$CHANNEL" && -f "$ROOT/Resources/Info.plist" ]]; then
   CHANNEL=$(/usr/libexec/PlistBuddy -c 'Print CreatorOSChannel' "$ROOT/Resources/Info.plist" 2>/dev/null || true)
 fi
 CHANNEL="${CHANNEL:-stable}"
