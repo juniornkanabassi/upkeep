@@ -334,7 +334,12 @@ final class MCPServer: @unchecked Sendable {
         var task = Self.task(
           taskID, status: status, created: created, message: job["message"]?.stringValue ?? state)
         // The spec's `failed` is for protocol errors; a failed update is a completed tool call.
-        if status == "completed" { task["result"] = Self.toolResult(response) }
+        if status == "completed" {
+          // The embedded result must match the synchronous reply, discriminator included.
+          var result = Self.toolResult(response)
+          result["resultType"] = "complete"
+          task["result"] = result
+        }
         return Self.complete(task)
       }
     default: fail(-32601, "Method not found")

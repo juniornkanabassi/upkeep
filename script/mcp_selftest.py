@@ -188,6 +188,7 @@ try:
     check(t[2]["result"]["status"] == "working" and t[2]["result"]["resultType"] == "complete", "tasks: tasks/get working")
     final = t[4]["result"]
     check(final["status"] == "completed" and final["result"]["structuredContent"]["data"]["job"]["state"] == "updated"
+          and final["result"].get("resultType") == "complete"
           and final["createdAt"] == created["createdAt"], "tasks: tasks/get completed with the tool result inline")
     check(t[6]["result"] == {"resultType": "complete", "_meta": t[6]["result"]["_meta"]}, "tasks: tasks/cancel acks")
     check(any(s["command"] == "cancel" and s["args"] == {"job": "t2"} and s["caller"].startswith("mcp-selftest-")
