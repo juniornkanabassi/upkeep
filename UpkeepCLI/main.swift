@@ -46,7 +46,7 @@ let commands: [Command] = [
   Command(
     name: "check", title: "Check for updates",
     summary:
-      "Check every app for updates and wait for the result (joins a check already running). Never installs.",
+      "Check every app for updates and wait for the result (joins a check already running). When the check finishes, Upkeep installs the waiting updates for closed apps the person set to update automatically, so it can download and replace those apps.",
     example: "check --refresh",
     params: [
       Param(
@@ -90,7 +90,7 @@ let commands: [Command] = [
   Command(
     name: "set", title: "Change app settings",
     summary:
-      "Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself. The window shows which caller changed it, with Undo.",
+      "Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself. The window shows which caller changed it, with Undo. Turning auto on lets later checks download and replace that app.",
     example: "set com.example.App --auto on",
     params: [
       Param(

@@ -170,9 +170,17 @@ try:
           == "Arguments do not match the tool's inputSchema.", "legacy: non-object arguments keep the shipped isError reply")
     check(all("title" not in t for t in old[2]["result"]["tools"]), "legacy: tools/list gains no keys (titles are 2026-07-28 only)")
     legacy_hints = {t["name"]: t["annotations"] for t in old[2]["result"]["tools"]}
-    check(legacy_hints["check"]["destructiveHint"] is False and legacy_hints["check"]["openWorldHint"] is True
-          and legacy_hints["configure"]["destructiveHint"] is False and legacy_hints["configure"]["openWorldHint"] is False,
-          "legacy: check and configure keep the 1.0.3 hints")
+    check(all(legacy_hints[n]["destructiveHint"] is True and legacy_hints[n]["openWorldHint"] is True for n in ("check", "configure")),
+          "legacy: check and configure are destructive and open-world (a check runs configured automatic updates)")
+    legacy_text = {t["name"]: t["description"] for t in old[2]["result"]["tools"]}
+    check(all("never installs" not in d.lower() for d in legacy_text.values())
+          and "installs the waiting updates for closed apps the person set to update automatically" in legacy_text["check"]
+          and "lets later checks download and replace that app" in legacy_text["configure"],
+          "legacy: check and configure disclose automatic updates and never say 'Never installs'")
+    check_help = subprocess.run([BINARY, "check", "--help"], capture_output=True, text=True, timeout=10,
+                                stdin=subprocess.DEVNULL, env={**os.environ, "UPKEEP_HOME": home}).stdout
+    check("never installs" not in check_help.lower() and "update automatically" in check_help,
+          "cli: check --help discloses automatic updates")
     odd = raw_session(LEGACY_ODD, home)
     expected_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mcp_legacy_baseline.json")
     if os.environ.get("UPKEEP_CAPTURE_LEGACY") == "1":
@@ -217,9 +225,9 @@ try:
     check(all(t.get("title") for t in r[2]["result"]["tools"]), "modern: every tool has a title")
     modern_hints = {t["name"]: t["annotations"] for t in r[2]["result"]["tools"]}
     check(all(modern_hints[n]["destructiveHint"] is True and modern_hints[n]["openWorldHint"] is True for n in ("check", "configure"))
-          and {n: h for n, h in modern_hints.items() if n not in ("check", "configure")}
-          == {n: h for n, h in legacy_hints.items() if n not in ("check", "configure")},
-          "modern: check and configure are destructive and open-world; other hints as legacy")
+          and modern_hints == legacy_hints
+          and [{k: v for k, v in t.items() if k != "title"} for t in r[2]["result"]["tools"]] == old[2]["result"]["tools"],
+          "modern: same tools, hints and descriptions as legacy, plus titles")
     modern_text = {t["name"]: t["description"] for t in r[2]["result"]["tools"]}
     check(all("never installs" not in d.lower() for d in modern_text.values())
           and "installs the waiting updates for closed apps the person set to update automatically" in modern_text["check"],
@@ -259,6 +267,8 @@ try:
         manifest = entry["resources"][0]
         check(manifest == {"uri": "skill://upkeep/SKILL.md", "digest": digest, "size": len(text)},
               f"skills: {source} digest and size match the served bytes")
+    check(b"never installs" not in text.lower() and b"update automatically" in text,
+          "skills: SKILL.md says a check can run automatic updates, never that it never installs")
     check(text.startswith(b"---\nname: upkeep\ndescription: ") and r[3]["result"]["skills"][0]["frontmatter"]["name"] == "upkeep",
           "skills: SKILL.md frontmatter name is upkeep")
     check(r[6].get("error", {}).get("code") == -32602, "modern: unknown resource is -32602")

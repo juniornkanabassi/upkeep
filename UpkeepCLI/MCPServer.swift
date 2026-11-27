@@ -57,7 +57,7 @@ final class MCPServer: @unchecked Sendable {
 
     Upkeep updates the apps on this Mac. Every tool goes through the same scheduler as its window, so the window shows what you start.
 
-    1. `check` first. It waits up to 50 seconds and never installs; `checking: true` means it needs longer, so call `status` with `wait: 50`.
+    1. `check` first. It waits up to 50 seconds; `checking: true` means it needs longer, so call `status` with `wait: 50`. When a check finishes, Upkeep installs the waiting updates for closed apps the person set to update automatically, so a check can replace those apps.
     2. `list` with `updatesOnly: true` shows what is waiting. `capability` says what `update` can do: `install` and `vendorTool` update in place, `handOff` only names another updater, `unsupported` cannot be updated here.
     3. `update` one bundle id or app path, or `all`. Each app gets a job id. A target already updating returns its running job as `inProgress`, so never retry just to make sure.
     4. `status` with `jobId` and `wait: 50` until the state is no longer `waiting` or `running`. Only `updated` means the version on disk changed; `noChange`, `failed` and `needsPermission` mean nothing was replaced.
@@ -136,9 +136,10 @@ final class MCPServer: @unchecked Sendable {
         ],
         "annotations": [
           "readOnlyHint": readOnly,
-          "destructiveHint": name == "update" || name == "uninstall_confirm",
+          // A finished check runs the automatic updates configure can turn on: both may replace apps.
+          "destructiveHint": ["update", "uninstall_confirm", "check", "configure"].contains(name),
           "idempotentHint": name != "uninstall_confirm",
-          "openWorldHint": ["update", "check"].contains(name),
+          "openWorldHint": ["update", "check", "configure"].contains(name),
         ],
       ]
       if name == "uninstall_confirm" { tool["_meta"] = ["anthropic/requiresUserInteraction": true] }
@@ -146,31 +147,13 @@ final class MCPServer: @unchecked Sendable {
     }
   }
 
-  /// The 2026-07-28 descriptions for check and configure: a finished check runs the automatic updates
-  /// the person turned on, and configure can turn them on, so both may replace bundles and reach
-  /// vendors' servers. Check's 1.0.3 summary says it never installs, so it is replaced, not extended.
-  static let modernDescriptions = [
-    "check":
-      "Check every app for updates and wait for the result (joins a check already running). When the check finishes, Upkeep installs the waiting updates for closed apps the person set to update automatically, so it can download and replace those apps.",
-    "configure": (commands.first { $0.name == "set" }?.summary ?? "")
-      + " Turning auto on lets later checks download and replace that app.",
-  ]
-
-  /// The 2026-07-28 catalogue: the same tools with titles, and truthful hints and descriptions for
-  /// check and configure. The initialize catalogue stays exactly as 1.0.3 served it, so hosts already
-  /// running these tools unattended see no change.
+  /// The 2026-07-28 catalogue: the same tools, with titles.
   static var modernTools: [[String: Any]] {
     tools.map { tool in
       var tool = tool
       let name = tool["name"] as? String ?? ""
       tool["title"] =
         commands.first { $0.name == (name == "configure" ? "set" : name) }?.title ?? name
-      guard let description = modernDescriptions[name] else { return tool }
-      tool["description"] = description
-      var notes = tool["annotations"] as? [String: Any] ?? [:]
-      notes["destructiveHint"] = true
-      notes["openWorldHint"] = true
-      tool["annotations"] = notes
       return tool
     }
   }
