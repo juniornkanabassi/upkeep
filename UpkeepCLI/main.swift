@@ -296,16 +296,20 @@ func help(_ command: Command? = nil) {
   print("Example: upkeep \(command.example)")
 }
 
-/// The bare array is the shipped format; --json wraps it with the name and version like every reply.
+/// The bare array is the shipped (legacy) catalogue; --json gives the 2026-07-28 one with the name
+/// and version, like every reply.
 func manifest() {
   let data = try! JSONSerialization.data(withJSONObject: MCPServer.tools, options: [.sortedKeys])
   guard json else { return print(String(decoding: data, as: UTF8.self)) }
+  let modern =
+    (try? JSONSerialization.data(withJSONObject: MCPServer.modernTools, options: [.sortedKeys]))
+    ?? data
   printJSON(
     ControlResponse(
       ok: true,
       data: [
         "name": "upkeep", "version": .string(MCPServer.version),
-        "tools": (try? JSONDecoder().decode(JSONValue.self, from: data)) ?? .array([]),
+        "tools": (try? JSONDecoder().decode(JSONValue.self, from: modern)) ?? .array([]),
       ]))
 }
 

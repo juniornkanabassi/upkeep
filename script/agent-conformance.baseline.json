@@ -1,5 +1,5 @@
 {
- "captured": "2026-11-27T02:32:05Z",
+ "captured": "2026-11-27T02:38:43Z",
  "catalogue": [
   {
    "annotations": {
@@ -490,9 +490,9 @@
    "stdout": [
     {
      "annotations": {
-      "destructiveHint": "<volatile>",
+      "destructiveHint": false,
       "idempotentHint": true,
-      "openWorldHint": "<volatile>",
+      "openWorldHint": false,
       "readOnlyHint": true
      },
      "description": "<volatile>",
@@ -551,9 +551,9 @@
     },
     {
      "annotations": {
-      "destructiveHint": "<volatile>",
+      "destructiveHint": false,
       "idempotentHint": true,
-      "openWorldHint": "<volatile>",
+      "openWorldHint": true,
       "readOnlyHint": false
      },
      "description": "<volatile>",
@@ -602,9 +602,9 @@
     },
     {
      "annotations": {
-      "destructiveHint": "<volatile>",
+      "destructiveHint": true,
       "idempotentHint": true,
-      "openWorldHint": "<volatile>",
+      "openWorldHint": true,
       "readOnlyHint": false
      },
      "description": "<volatile>",
@@ -653,9 +653,9 @@
     },
     {
      "annotations": {
-      "destructiveHint": "<volatile>",
+      "destructiveHint": false,
       "idempotentHint": true,
-      "openWorldHint": "<volatile>",
+      "openWorldHint": false,
       "readOnlyHint": true
      },
      "description": "<volatile>",
@@ -704,9 +704,9 @@
     },
     {
      "annotations": {
-      "destructiveHint": "<volatile>",
+      "destructiveHint": false,
       "idempotentHint": true,
-      "openWorldHint": "<volatile>",
+      "openWorldHint": false,
       "readOnlyHint": true
      },
      "description": "<volatile>",
@@ -751,9 +751,9 @@
     },
     {
      "annotations": {
-      "destructiveHint": "<volatile>",
+      "destructiveHint": false,
       "idempotentHint": true,
-      "openWorldHint": "<volatile>",
+      "openWorldHint": false,
       "readOnlyHint": false
      },
      "description": "<volatile>",
@@ -806,9 +806,9 @@
     },
     {
      "annotations": {
-      "destructiveHint": "<volatile>",
+      "destructiveHint": false,
       "idempotentHint": true,
-      "openWorldHint": "<volatile>",
+      "openWorldHint": false,
       "readOnlyHint": true
      },
      "description": "<volatile>",
@@ -860,9 +860,9 @@
       "anthropic/requiresUserInteraction": true
      },
      "annotations": {
-      "destructiveHint": "<volatile>",
+      "destructiveHint": true,
       "idempotentHint": false,
-      "openWorldHint": "<volatile>",
+      "openWorldHint": false,
       "readOnlyHint": false
      },
      "description": "<volatile>",
@@ -932,7 +932,7 @@
    "stderr": "",
    "stdout": {
     "code": "app_not_running",
-    "message": "Upkeep is not running (nothing at /private/tmp/upkeep-conformance.bLkr8U/h/control.sock).",
+    "message": "Upkeep is not running (nothing at /private/tmp/upkeep-conformance.bAQiJ3/h/control.sock).",
     "ok": false,
     "version": 1
    }
@@ -1016,7 +1016,7 @@
  },
  "fallback": "2025-11-25",
  "format": 2,
- "harness_sha256": "5040ee351f756a3c0279afca6f9a458b2e584a74a50b45debd1b1771527e94c1",
+ "harness_sha256": "793f7bc071943df8a5feb3d7eef645ad9c65cabbcf9470eef4c61adeb79ff541",
  "legacy": {
   "2025-06-18": {
    "1": {
@@ -1153,9 +1153,9 @@
      "tools": [
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": false,
         "readOnlyHint": true
        },
        "description": "<volatile>",
@@ -1214,9 +1214,9 @@
       },
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": true,
         "readOnlyHint": false
        },
        "description": "<volatile>",
@@ -1265,9 +1265,9 @@
       },
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": true,
         "readOnlyHint": false
        },
        "description": "<volatile>",
@@ -1316,9 +1316,9 @@
       },
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": false,
         "readOnlyHint": true
        },
        "description": "<volatile>",
@@ -1367,9 +1367,9 @@
       },
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": false,
         "readOnlyHint": true
        },
        "description": "<volatile>",
@@ -1414,9 +1414,9 @@
       },
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": false,
         "readOnlyHint": false
        },
        "description": "<volatile>",
@@ -1469,9 +1469,9 @@
       },
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": false,
         "readOnlyHint": true
        },
        "description": "<volatile>",
@@ -1523,9 +1523,9 @@
         "anthropic/requiresUserInteraction": true
        },
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": false,
         "readOnlyHint": false
        },
        "description": "<volatile>",
@@ -1782,9 +1782,9 @@
      "tools": [
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": false,
         "readOnlyHint": true
        },
        "description": "<volatile>",
@@ -1843,9 +1843,9 @@
       },
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": true,
         "readOnlyHint": false
        },
        "description": "<volatile>",
@@ -1894,9 +1894,9 @@
       },
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": true,
         "readOnlyHint": false
        },
        "description": "<volatile>",
@@ -1945,9 +1945,9 @@
       },
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": false,
         "readOnlyHint": true
        },
        "description": "<volatile>",
@@ -1996,9 +1996,9 @@
       },
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": false,
         "readOnlyHint": true
        },
        "description": "<volatile>",
@@ -2043,9 +2043,9 @@
       },
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": false,
         "readOnlyHint": false
        },
        "description": "<volatile>",
@@ -2098,9 +2098,9 @@
       },
       {
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": false,
         "readOnlyHint": true
        },
        "description": "<volatile>",
@@ -2152,9 +2152,9 @@
         "anthropic/requiresUserInteraction": true
        },
        "annotations": {
-        "destructiveHint": "<volatile>",
+        "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": "<volatile>",
+        "openWorldHint": false,
         "readOnlyHint": false
        },
        "description": "<volatile>",

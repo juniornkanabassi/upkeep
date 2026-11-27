@@ -3,7 +3,7 @@
  "version": "1.1.0",
  "pass_env": ["PATH"],
  "env": {"UPKEEP_HOME": "{home}"},
- "volatile_keys": ["description", "destructiveHint", "openWorldHint"],
+ "volatile_keys": ["description"],
  "timeout_s": 20,
  "session_timeout_s": 90,
  "fake": {

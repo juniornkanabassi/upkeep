@@ -15,13 +15,13 @@ All notable changes to Upkeep. Versions are `MAJOR.MINOR.PATCH`; every release s
 - MCP: tasks extension, only for clients that declare it. `update` of one app returns a task whose id is its job id; `tasks/cancel` stops it until installing begins, only for the server process that started it. After the MCP server restarts a task can be polled but no longer cancelled (use Stop in Upkeep).
 - MCP: every tool has a `title`.
 - CLI: `upkeep --version` prints `upkeep 1.1.0`; with `--json`, `{"ok": true, "version": 1, "data": {"name": "upkeep", "version": "1.1.0"}}`. Works offline.
-- CLI: `upkeep mcp-manifest --json` prints the usual reply with `name`, `version` and `tools`. Root help lists `mcp`, `mcp-manifest` and `--version`.
+- CLI: `upkeep mcp-manifest --json` prints the usual reply with `name`, `version` and the 2026-07-28 `tools`. The bare `upkeep mcp-manifest` keeps its array (now with `title` and the two reworded descriptions). Root help lists `mcp`, `mcp-manifest` and `--version`.
 - `script/agent-conformance.sh` runs the shared JuniorOS conformance harness on a built helper against a fake control socket, with a baseline captured from main 52ab226. `script/mcp_selftest.py` covers the new behaviour below.
 
 ### Changed
 
 - MCP: `serverInfo.version` is the app's version (was the constant "1") in both eras. Callers that compared it to "1" must not.
-- MCP: `check` and `configure` now say `destructiveHint: true` and `openWorldHint: true`, and their descriptions say why: a finished check runs the automatic updates the person turned on, and `configure` can turn them on. Hosts that ask before destructive tools may now ask before these two.
+- MCP: on the 2026-07-28 path (and in `upkeep mcp-manifest --json`), `check` and `configure` say `destructiveHint: true` and `openWorldHint: true`: a finished check runs the automatic updates the person turned on, and `configure` can turn them on. Their descriptions now say so in both eras. The `initialize` catalogue and the bare `upkeep mcp-manifest` keep the 1.0.3 hints, so hosts already running these tools unattended see no change; those legacy hints are a known gap.
 - MCP: on the 2026-07-28 path, a request with either `_meta` key must carry both (-32602 for every method, never run as legacy); `arguments` that are not an object, null included, are -32602; a bad field is `isError` naming the field and how to fix it. None of these reach the app. The legacy path keeps its shipped answers.
 
 ## [1.0.3] - 2026-11-19

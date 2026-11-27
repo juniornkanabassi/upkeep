@@ -129,6 +129,10 @@ try:
     check(old[8]["result"]["isError"] is True and old[8]["result"]["structuredContent"]["message"]
           == "Arguments do not match the tool's inputSchema.", "legacy: non-object arguments keep the shipped isError reply")
     check(all(t.get("title") for t in old[2]["result"]["tools"]), "legacy: every tool has a title")
+    legacy_hints = {t["name"]: t["annotations"] for t in old[2]["result"]["tools"]}
+    check(legacy_hints["check"]["destructiveHint"] is False and legacy_hints["check"]["openWorldHint"] is True
+          and legacy_hints["configure"]["destructiveHint"] is False and legacy_hints["configure"]["openWorldHint"] is False,
+          "legacy: check and configure keep the 1.0.3 hints")
     if len(sys.argv) > 2:
         baseline = [normalised(json.loads(line)) for line in open(sys.argv[2])]
         # The baseline was recorded with no app running; only reply 8 depends on the socket.
@@ -162,6 +166,11 @@ try:
     check(all(r[i]["result"]["_meta"]["io.modelcontextprotocol/serverInfo"] == {"name": "upkeep", "version": version}
               for i in (1, 2, 3, 7)), f"modern: serverInfo upkeep {version} in result _meta")
     check(r[13].get("error", {}).get("code") == -32602, "modern: non-object arguments are -32602")
+    modern_hints = {t["name"]: t["annotations"] for t in r[2]["result"]["tools"]}
+    check(all(modern_hints[n]["destructiveHint"] is True and modern_hints[n]["openWorldHint"] is True for n in ("check", "configure"))
+          and {n: h for n, h in modern_hints.items() if n not in ("check", "configure")}
+          == {n: h for n, h in legacy_hints.items() if n not in ("check", "configure")},
+          "modern: check and configure are destructive and open-world; other hints as legacy")
     before = len(seen)
     caps_only = {"io.modelcontextprotocol/clientCapabilities": {}}
     strict = session([

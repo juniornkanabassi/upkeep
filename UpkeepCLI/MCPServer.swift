@@ -136,14 +136,28 @@ final class MCPServer: @unchecked Sendable {
         ],
         "annotations": [
           "readOnlyHint": readOnly,
-          // A finished check runs the automatic updates the person turned on, and configure can
-          // turn them on, so both may replace bundles and reach vendors' servers later.
-          "destructiveHint": ["update", "uninstall_confirm", "check", "configure"].contains(name),
+          "destructiveHint": name == "update" || name == "uninstall_confirm",
           "idempotentHint": name != "uninstall_confirm",
-          "openWorldHint": ["update", "check", "configure"].contains(name),
+          "openWorldHint": ["update", "check"].contains(name),
         ],
       ]
       if name == "uninstall_confirm" { tool["_meta"] = ["anthropic/requiresUserInteraction": true] }
+      return tool
+    }
+  }
+
+  /// The 2026-07-28 catalogue: the same tools with truthful hints for check and configure. A finished
+  /// check runs the automatic updates the person turned on, and configure can turn them on, so both
+  /// may replace bundles and reach vendors' servers. Legacy keeps 1.0.3's hints, so hosts already
+  /// running them unattended see no change.
+  static var modernTools: [[String: Any]] {
+    tools.map { tool in
+      guard ["check", "configure"].contains(tool["name"] as? String) else { return tool }
+      var tool = tool
+      var notes = tool["annotations"] as? [String: Any] ?? [:]
+      notes["destructiveHint"] = true
+      notes["openWorldHint"] = true
+      tool["annotations"] = notes
       return tool
     }
   }
@@ -261,7 +275,7 @@ final class MCPServer: @unchecked Sendable {
             "instructions": Self.instructions
               + " With the tasks extension, update returns a task; tasks/cancel stops an update this client started until installing begins.",
           ]) { $1 }))
-    case "tools/list": reply(Self.complete(cached.merging(["tools": Self.tools]) { $1 }))
+    case "tools/list": reply(Self.complete(cached.merging(["tools": Self.modernTools]) { $1 }))
     case "resources/list":
       reply(
         Self.complete(
