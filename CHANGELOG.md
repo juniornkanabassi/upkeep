@@ -4,6 +4,14 @@ All notable changes to Upkeep. Versions are `MAJOR.MINOR.PATCH`; every release s
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-11-27
+
+α. Packaging only; the CLI and MCP contracts are unchanged from 1.1.0 apart from the version they report.
+
+### Added
+
+- Channel app icons (merged `channel-icons`): `build.sh` picks the orange alpha, light blue beta or white stable icon through `Scripts/channel-icon.sh` (`RELEASE_CHANNEL`/`APP_CHANNEL`, `UPKEEP_ALPHA`, `UPKEEP_BETA`; default stable). Conflicting channel and alpha or beta flags stop the build.
+
 ## [1.1.0] - 2026-11-27
 
 α. A new agent interface, additive for existing callers: Codex 0.171 and other `initialize` clients get the same replies as 1.0.3 apart from the version and the new fields noted below.

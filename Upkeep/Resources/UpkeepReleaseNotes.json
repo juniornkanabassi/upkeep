@@ -1,4 +1,5 @@
 {
+  "1.1.1": "Upkeep 1.1.1\n\n• The app icon shows the release channel: orange for alpha, light blue for beta, white for the stable release.",
   "1.1.0": "Upkeep 1.1.0\n\n• Agents can ask the upkeep command and its MCP server which version they are talking to.\n• For newer MCP clients, every tool has a short title, and Check and app settings are labelled as able to change apps, because a finished check runs the automatic updates you turned on.\n• Newer MCP clients get clearer errors that name the problem, and badly formed requests never reach the app.",
   "1.0.3": "Upkeep 1.0.3\n\n• When a Homebrew update needs your Mac password, Upkeep asks for it in its own password box and the update carries on in the background. Upkeep passes it to Homebrew for that update only and never saves it.",
   "1.0.2": "Upkeep 1.0.2\n\n• Homebrew updates that need your password now run in a background Rex tab instead of asking you to paste a command into Terminal. Type your password there if brew asks.\n• Update All includes them, so one click updates everything. Automatic updates and agents still leave them for you.",

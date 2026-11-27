@@ -98,7 +98,7 @@ ln -s "/Applications/JuniorOS Apps/Upkeep.app/Contents/Helpers/upkeep" ~/.local/
 
 ```sh
 upkeep --help                      # every command; upkeep <command> --help for one
-upkeep --version                   # upkeep 1.1.0 (add --json for {"ok": true, "data": {name, version}})
+upkeep --version                   # upkeep 1.1.1 (add --json for {"ok": true, "data": {name, version}})
 upkeep list --updates              # apps with an update waiting
 upkeep check --refresh             # check now and wait for the result
 upkeep update com.example.App      # or a path, or all; prints a job id
