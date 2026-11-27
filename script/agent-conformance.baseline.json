@@ -1,5 +1,5 @@
 {
- "captured": "2026-11-27T02:25:06Z",
+ "captured": "2026-11-27T02:32:05Z",
  "catalogue": [
   {
    "annotations": {
@@ -422,6 +422,7 @@
  "cli": {
   "bad-integer": {
    "exit": 2,
+   "stderr": "",
    "stdout": {
     "code": "usage",
     "message": "--limit must be a whole number. Try: upkeep history --help",
@@ -431,6 +432,7 @@
   },
   "check": {
    "exit": 0,
+   "stderr": "",
    "stdout": {
     "data": {
      "checking": false,
@@ -442,18 +444,22 @@
   },
   "command-help": {
    "exit": 0,
+   "stderr": "",
    "stdout": "upkeep update <target> [--allow-handoff] [--json]\nUpdate one app (bundle id or path) or all. Returns a job id per app; a target already updating returns its job as inProgress, and jobs sharing a tool wait their turn. Apps that update elsewhere come back as handOff with the label unless --allow-handoff is given; Update All never hands off. A running app is only quit after the user confirms in Upkeep; otherwise the job ends as needsQuit.\n  target: Bundle id, app path, or all.\n  --allow-handoff: Open the app's own updater (App Store, Creative Cloud, Terminal) for one hand-off app.\nExample: upkeep update com.example.App"
   },
   "help": {
    "exit": 0,
+   "stderr": "",
    "stdout": "upkeep <command> [options]   Control Upkeep from the shell. A closed Upkeep starts in the background with no window.\n  list      List the apps Upkeep found, with installed and available versions, capability (install, vendorTool, handOff, unsupported) and any running job id. Read-only.\n  check     Check every app for updates and wait for the result (joins a check already running). Never installs.\n  update    Update one app (bundle id or path) or all. Returns a job id per app; a target already updating returns its job as inProgress, and jobs sharing a tool wait their turn. Apps that update elsewhere come back as handOff with the label unless --allow-handoff is given; Update All never hands off. A running app is only quit after the user confirms in Upkeep; otherwise the job ends as needsQuit.\n  status    Without a job id: whether a check is running, how many updates wait, and recent jobs. With one: that job's state (waiting, running, updated, noChange, failed, needsQuit, needsPermission).\n  history   Recorded update outcomes, newest first. Read-only.\n  set       Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself. The window shows which caller changed it, with Undo.\n  uninstall Preview removal or confirm the exact preview after the user approves it.\n  help      This text; `upkeep <command> --help` for one command with an example.\nGlobal options: --json  --caller <name>  --request-id <id>  --timeout <seconds>  --help\nExit codes: 0 ok, 1 Upkeep refused or failed, 2 usage, 3 app unavailable, 4 sandbox blocks socket, 5 busy or timeout."
   },
   "help-command": {
    "exit": 0,
+   "stderr": "",
    "stdout": "upkeep <command> [options]   Control Upkeep from the shell. A closed Upkeep starts in the background with no window.\n  list      List the apps Upkeep found, with installed and available versions, capability (install, vendorTool, handOff, unsupported) and any running job id. Read-only.\n  check     Check every app for updates and wait for the result (joins a check already running). Never installs.\n  update    Update one app (bundle id or path) or all. Returns a job id per app; a target already updating returns its job as inProgress, and jobs sharing a tool wait their turn. Apps that update elsewhere come back as handOff with the label unless --allow-handoff is given; Update All never hands off. A running app is only quit after the user confirms in Upkeep; otherwise the job ends as needsQuit.\n  status    Without a job id: whether a check is running, how many updates wait, and recent jobs. With one: that job's state (waiting, running, updated, noChange, failed, needsQuit, needsPermission).\n  history   Recorded update outcomes, newest first. Read-only.\n  set       Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself. The window shows which caller changed it, with Undo.\n  uninstall Preview removal or confirm the exact preview after the user approves it.\n  help      This text; `upkeep <command> --help` for one command with an example.\nGlobal options: --json  --caller <name>  --request-id <id>  --timeout <seconds>  --help\nExit codes: 0 ok, 1 Upkeep refused or failed, 2 usage, 3 app unavailable, 4 sandbox blocks socket, 5 busy or timeout."
   },
   "list": {
    "exit": 0,
+   "stderr": "",
    "stdout": {
     "data": {
      "apps": [
@@ -475,19 +481,21 @@
   },
   "list-text": {
    "exit": 0,
+   "stderr": "",
    "stdout": "Fixture  1.0 \u2192 1.1  (install)  /Applications/Fixture.app"
   },
   "manifest-array": {
    "exit": 0,
+   "stderr": "",
    "stdout": [
     {
      "annotations": {
-      "destructiveHint": false,
+      "destructiveHint": "<volatile>",
       "idempotentHint": true,
-      "openWorldHint": false,
+      "openWorldHint": "<volatile>",
       "readOnlyHint": true
      },
-     "description": "List the apps Upkeep found, with installed and available versions, capability (install, vendorTool, handOff, unsupported) and any running job id. Read-only.",
+     "description": "<volatile>",
      "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -499,7 +507,7 @@
         "type": "string"
        },
        "kind": {
-        "description": "Item kind.",
+        "description": "<volatile>",
         "enum": [
          "app",
          "driver",
@@ -508,7 +516,7 @@
         "type": "string"
        },
        "updatesOnly": {
-        "description": "Only apps with an update waiting.",
+        "description": "<volatile>",
         "type": "boolean"
        }
       },
@@ -543,21 +551,21 @@
     },
     {
      "annotations": {
-      "destructiveHint": false,
+      "destructiveHint": "<volatile>",
       "idempotentHint": true,
-      "openWorldHint": true,
+      "openWorldHint": "<volatile>",
       "readOnlyHint": false
      },
-     "description": "Check every app for updates and wait for the result (joins a check already running). Never installs.",
+     "description": "<volatile>",
      "inputSchema": {
       "additionalProperties": false,
       "properties": {
        "refresh": {
-        "description": "Skip cached App Store and Homebrew answers.",
+        "description": "<volatile>",
         "type": "boolean"
        },
        "wait": {
-        "description": "Seconds to wait for it, 0 to 50; default 45.",
+        "description": "<volatile>",
         "maximum": 50,
         "minimum": 0,
         "type": "integer"
@@ -594,21 +602,21 @@
     },
     {
      "annotations": {
-      "destructiveHint": true,
+      "destructiveHint": "<volatile>",
       "idempotentHint": true,
-      "openWorldHint": true,
+      "openWorldHint": "<volatile>",
       "readOnlyHint": false
      },
-     "description": "Update one app (bundle id or path) or all. Returns a job id per app; a target already updating returns its job as inProgress, and jobs sharing a tool wait their turn. Apps that update elsewhere come back as handOff with the label unless --allow-handoff is given; Update All never hands off. A running app is only quit after the user confirms in Upkeep; otherwise the job ends as needsQuit.",
+     "description": "<volatile>",
      "inputSchema": {
       "additionalProperties": false,
       "properties": {
        "allow-handoff": {
-        "description": "Open the app's own updater (App Store, Creative Cloud, Terminal) for one hand-off app.",
+        "description": "<volatile>",
         "type": "boolean"
        },
        "target": {
-        "description": "Bundle id, app path, or all.",
+        "description": "<volatile>",
         "type": "string"
        }
       },
@@ -645,21 +653,21 @@
     },
     {
      "annotations": {
-      "destructiveHint": false,
+      "destructiveHint": "<volatile>",
       "idempotentHint": true,
-      "openWorldHint": false,
+      "openWorldHint": "<volatile>",
       "readOnlyHint": true
      },
-     "description": "Without a job id: whether a check is running, how many updates wait, and recent jobs. With one: that job's state (waiting, running, updated, noChange, failed, needsQuit, needsPermission).",
+     "description": "<volatile>",
      "inputSchema": {
       "additionalProperties": false,
       "properties": {
        "jobId": {
-        "description": "Job id from `upkeep update`.",
+        "description": "<volatile>",
         "type": "string"
        },
        "wait": {
-        "description": "Wait up to 50 seconds for a job or check.",
+        "description": "<volatile>",
         "maximum": 50,
         "minimum": 0,
         "type": "integer"
@@ -696,17 +704,17 @@
     },
     {
      "annotations": {
-      "destructiveHint": false,
+      "destructiveHint": "<volatile>",
       "idempotentHint": true,
-      "openWorldHint": false,
+      "openWorldHint": "<volatile>",
       "readOnlyHint": true
      },
-     "description": "Recorded update outcomes, newest first. Read-only.",
+     "description": "<volatile>",
      "inputSchema": {
       "additionalProperties": false,
       "properties": {
        "limit": {
-        "description": "1 to 500; default 20.",
+        "description": "<volatile>",
         "maximum": 500,
         "minimum": 1,
         "type": "integer"
@@ -743,25 +751,25 @@
     },
     {
      "annotations": {
-      "destructiveHint": false,
+      "destructiveHint": "<volatile>",
       "idempotentHint": true,
-      "openWorldHint": false,
+      "openWorldHint": "<volatile>",
       "readOnlyHint": false
      },
-     "description": "Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself. The window shows which caller changed it, with Undo.",
+     "description": "<volatile>",
      "inputSchema": {
       "additionalProperties": false,
       "properties": {
        "autoUpdate": {
-        "description": "Update this app automatically when it is closed.",
+        "description": "<volatile>",
         "type": "boolean"
        },
        "ignored": {
-        "description": "Ignore updates for this app.",
+        "description": "<volatile>",
         "type": "boolean"
        },
        "target": {
-        "description": "Bundle id or absolute app path.",
+        "description": "<volatile>",
         "type": "string"
        }
       },
@@ -798,21 +806,21 @@
     },
     {
      "annotations": {
-      "destructiveHint": false,
+      "destructiveHint": "<volatile>",
       "idempotentHint": true,
-      "openWorldHint": false,
+      "openWorldHint": "<volatile>",
       "readOnlyHint": true
      },
-     "description": "Preview removal of one app and exact leftovers. Personal data is unselected unless with-data is true. Returns a caller-bound, single-use token valid for 10 minutes. Never deletes.",
+     "description": "<volatile>",
      "inputSchema": {
       "additionalProperties": false,
       "properties": {
        "target": {
-        "description": "Bundle id or absolute app path.",
+        "description": "<volatile>",
         "type": "string"
        },
        "with_data": {
-        "description": "Include personal data in the removal plan.",
+        "description": "<volatile>",
         "type": "boolean"
        }
       },
@@ -852,17 +860,17 @@
       "anthropic/requiresUserInteraction": true
      },
      "annotations": {
-      "destructiveHint": true,
+      "destructiveHint": "<volatile>",
       "idempotentHint": false,
-      "openWorldHint": false,
+      "openWorldHint": "<volatile>",
       "readOnlyHint": false
      },
-     "description": "Move exactly the previewed selection to the Bin. The user MUST confirm the exact plan before this tool is called. May display one macOS administrator prompt. Tokens expire after 10 minutes and cannot be reused.",
+     "description": "<volatile>",
      "inputSchema": {
       "additionalProperties": false,
       "properties": {
        "token": {
-        "description": "Single-use token from uninstall_preview.",
+        "description": "<volatile>",
         "type": "string"
        }
       },
@@ -901,6 +909,7 @@
   },
   "missing-target": {
    "exit": 2,
+   "stderr": "",
    "stdout": {
     "code": "usage",
     "message": "Missing target. Try: upkeep update --help",
@@ -910,23 +919,27 @@
   },
   "no-arguments": {
    "exit": 0,
+   "stderr": "",
    "stdout": "upkeep <command> [options]   Control Upkeep from the shell. A closed Upkeep starts in the background with no window.\n  list      List the apps Upkeep found, with installed and available versions, capability (install, vendorTool, handOff, unsupported) and any running job id. Read-only.\n  check     Check every app for updates and wait for the result (joins a check already running). Never installs.\n  update    Update one app (bundle id or path) or all. Returns a job id per app; a target already updating returns its job as inProgress, and jobs sharing a tool wait their turn. Apps that update elsewhere come back as handOff with the label unless --allow-handoff is given; Update All never hands off. A running app is only quit after the user confirms in Upkeep; otherwise the job ends as needsQuit.\n  status    Without a job id: whether a check is running, how many updates wait, and recent jobs. With one: that job's state (waiting, running, updated, noChange, failed, needsQuit, needsPermission).\n  history   Recorded update outcomes, newest first. Read-only.\n  set       Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself. The window shows which caller changed it, with Undo.\n  uninstall Preview removal or confirm the exact preview after the user approves it.\n  help      This text; `upkeep <command> --help` for one command with an example.\nGlobal options: --json  --caller <name>  --request-id <id>  --timeout <seconds>  --help\nExit codes: 0 ok, 1 Upkeep refused or failed, 2 usage, 3 app unavailable, 4 sandbox blocks socket, 5 busy or timeout."
   },
   "offline-list": {
    "exit": 3,
+   "stderr": "app_not_running: Upkeep is not running (nothing at <home>/control.sock).\n",
    "stdout": ""
   },
   "offline-status": {
    "exit": 3,
+   "stderr": "",
    "stdout": {
     "code": "app_not_running",
-    "message": "Upkeep is not running (nothing at /private/tmp/upkeep-conformance.yuUBGU/h/control.sock).",
+    "message": "Upkeep is not running (nothing at /private/tmp/upkeep-conformance.bLkr8U/h/control.sock).",
     "ok": false,
     "version": 1
    }
   },
   "set-missing": {
    "exit": 1,
+   "stderr": "",
    "stdout": {
     "code": "not_found",
     "message": "No app with that bundle id or path.",
@@ -936,6 +949,7 @@
   },
   "status": {
    "exit": 0,
+   "stderr": "",
    "stdout": {
     "data": {
      "checking": false,
@@ -948,10 +962,12 @@
   },
   "status-text": {
    "exit": 0,
+   "stderr": "",
    "stdout": "Checking: no. Updates available: 1."
   },
   "uninstall-needs-mode": {
    "exit": 2,
+   "stderr": "",
    "stdout": {
     "code": "usage",
     "message": "Use exactly one of --dry-run or --confirm <token>. Try: upkeep uninstall --help",
@@ -961,6 +977,7 @@
   },
   "unknown-command": {
    "exit": 2,
+   "stderr": "",
    "stdout": {
     "code": "usage",
     "message": "Unknown command nope. Try: upkeep  --help",
@@ -970,6 +987,7 @@
   },
   "unknown-flag": {
    "exit": 2,
+   "stderr": "",
    "stdout": {
     "code": "usage",
     "message": "Unknown option --nope. Try: upkeep status --help",
@@ -979,6 +997,7 @@
   },
   "update-literal": {
    "exit": 0,
+   "stderr": "",
    "stdout": {
     "data": {
      "results": [
@@ -996,7 +1015,8 @@
   }
  },
  "fallback": "2025-11-25",
- "harness_sha256": "c8445ee7be0679716fe90224a1cb3ca4e4be3a8b76c0f5c6a9168283ccc1ad58",
+ "format": 2,
+ "harness_sha256": "5040ee351f756a3c0279afca6f9a458b2e584a74a50b45debd1b1771527e94c1",
  "legacy": {
   "2025-06-18": {
    "1": {
@@ -1133,12 +1153,12 @@
      "tools": [
       {
        "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": true
        },
-       "description": "List the apps Upkeep found, with installed and available versions, capability (install, vendorTool, handOff, unsupported) and any running job id. Read-only.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1150,7 +1170,7 @@
           "type": "string"
          },
          "kind": {
-          "description": "Item kind.",
+          "description": "<volatile>",
           "enum": [
            "app",
            "driver",
@@ -1159,7 +1179,7 @@
           "type": "string"
          },
          "updatesOnly": {
-          "description": "Only apps with an update waiting.",
+          "description": "<volatile>",
           "type": "boolean"
          }
         },
@@ -1194,21 +1214,21 @@
       },
       {
        "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": true,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": false
        },
-       "description": "Check every app for updates and wait for the result (joins a check already running). Never installs.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "refresh": {
-          "description": "Skip cached App Store and Homebrew answers.",
+          "description": "<volatile>",
           "type": "boolean"
          },
          "wait": {
-          "description": "Seconds to wait for it, 0 to 50; default 45.",
+          "description": "<volatile>",
           "maximum": 50,
           "minimum": 0,
           "type": "integer"
@@ -1245,21 +1265,21 @@
       },
       {
        "annotations": {
-        "destructiveHint": true,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": true,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": false
        },
-       "description": "Update one app (bundle id or path) or all. Returns a job id per app; a target already updating returns its job as inProgress, and jobs sharing a tool wait their turn. Apps that update elsewhere come back as handOff with the label unless --allow-handoff is given; Update All never hands off. A running app is only quit after the user confirms in Upkeep; otherwise the job ends as needsQuit.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "allow-handoff": {
-          "description": "Open the app's own updater (App Store, Creative Cloud, Terminal) for one hand-off app.",
+          "description": "<volatile>",
           "type": "boolean"
          },
          "target": {
-          "description": "Bundle id, app path, or all.",
+          "description": "<volatile>",
           "type": "string"
          }
         },
@@ -1296,21 +1316,21 @@
       },
       {
        "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": true
        },
-       "description": "Without a job id: whether a check is running, how many updates wait, and recent jobs. With one: that job's state (waiting, running, updated, noChange, failed, needsQuit, needsPermission).",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "jobId": {
-          "description": "Job id from `upkeep update`.",
+          "description": "<volatile>",
           "type": "string"
          },
          "wait": {
-          "description": "Wait up to 50 seconds for a job or check.",
+          "description": "<volatile>",
           "maximum": 50,
           "minimum": 0,
           "type": "integer"
@@ -1347,17 +1367,17 @@
       },
       {
        "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": true
        },
-       "description": "Recorded update outcomes, newest first. Read-only.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "limit": {
-          "description": "1 to 500; default 20.",
+          "description": "<volatile>",
           "maximum": 500,
           "minimum": 1,
           "type": "integer"
@@ -1394,25 +1414,25 @@
       },
       {
        "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": false
        },
-       "description": "Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself. The window shows which caller changed it, with Undo.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "autoUpdate": {
-          "description": "Update this app automatically when it is closed.",
+          "description": "<volatile>",
           "type": "boolean"
          },
          "ignored": {
-          "description": "Ignore updates for this app.",
+          "description": "<volatile>",
           "type": "boolean"
          },
          "target": {
-          "description": "Bundle id or absolute app path.",
+          "description": "<volatile>",
           "type": "string"
          }
         },
@@ -1449,21 +1469,21 @@
       },
       {
        "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": true
        },
-       "description": "Preview removal of one app and exact leftovers. Personal data is unselected unless with-data is true. Returns a caller-bound, single-use token valid for 10 minutes. Never deletes.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "target": {
-          "description": "Bundle id or absolute app path.",
+          "description": "<volatile>",
           "type": "string"
          },
          "with_data": {
-          "description": "Include personal data in the removal plan.",
+          "description": "<volatile>",
           "type": "boolean"
          }
         },
@@ -1503,17 +1523,17 @@
         "anthropic/requiresUserInteraction": true
        },
        "annotations": {
-        "destructiveHint": true,
+        "destructiveHint": "<volatile>",
         "idempotentHint": false,
-        "openWorldHint": false,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": false
        },
-       "description": "Move exactly the previewed selection to the Bin. The user MUST confirm the exact plan before this tool is called. May display one macOS administrator prompt. Tokens expire after 10 minutes and cannot be reused.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "token": {
-          "description": "Single-use token from uninstall_preview.",
+          "description": "<volatile>",
           "type": "string"
          }
         },
@@ -1762,12 +1782,12 @@
      "tools": [
       {
        "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": true
        },
-       "description": "List the apps Upkeep found, with installed and available versions, capability (install, vendorTool, handOff, unsupported) and any running job id. Read-only.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1779,7 +1799,7 @@
           "type": "string"
          },
          "kind": {
-          "description": "Item kind.",
+          "description": "<volatile>",
           "enum": [
            "app",
            "driver",
@@ -1788,7 +1808,7 @@
           "type": "string"
          },
          "updatesOnly": {
-          "description": "Only apps with an update waiting.",
+          "description": "<volatile>",
           "type": "boolean"
          }
         },
@@ -1823,21 +1843,21 @@
       },
       {
        "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": true,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": false
        },
-       "description": "Check every app for updates and wait for the result (joins a check already running). Never installs.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "refresh": {
-          "description": "Skip cached App Store and Homebrew answers.",
+          "description": "<volatile>",
           "type": "boolean"
          },
          "wait": {
-          "description": "Seconds to wait for it, 0 to 50; default 45.",
+          "description": "<volatile>",
           "maximum": 50,
           "minimum": 0,
           "type": "integer"
@@ -1874,21 +1894,21 @@
       },
       {
        "annotations": {
-        "destructiveHint": true,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": true,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": false
        },
-       "description": "Update one app (bundle id or path) or all. Returns a job id per app; a target already updating returns its job as inProgress, and jobs sharing a tool wait their turn. Apps that update elsewhere come back as handOff with the label unless --allow-handoff is given; Update All never hands off. A running app is only quit after the user confirms in Upkeep; otherwise the job ends as needsQuit.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "allow-handoff": {
-          "description": "Open the app's own updater (App Store, Creative Cloud, Terminal) for one hand-off app.",
+          "description": "<volatile>",
           "type": "boolean"
          },
          "target": {
-          "description": "Bundle id, app path, or all.",
+          "description": "<volatile>",
           "type": "string"
          }
         },
@@ -1925,21 +1945,21 @@
       },
       {
        "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": true
        },
-       "description": "Without a job id: whether a check is running, how many updates wait, and recent jobs. With one: that job's state (waiting, running, updated, noChange, failed, needsQuit, needsPermission).",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "jobId": {
-          "description": "Job id from `upkeep update`.",
+          "description": "<volatile>",
           "type": "string"
          },
          "wait": {
-          "description": "Wait up to 50 seconds for a job or check.",
+          "description": "<volatile>",
           "maximum": 50,
           "minimum": 0,
           "type": "integer"
@@ -1976,17 +1996,17 @@
       },
       {
        "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": true
        },
-       "description": "Recorded update outcomes, newest first. Read-only.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "limit": {
-          "description": "1 to 500; default 20.",
+          "description": "<volatile>",
           "maximum": 500,
           "minimum": 1,
           "type": "integer"
@@ -2023,25 +2043,25 @@
       },
       {
        "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": false
        },
-       "description": "Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself. The window shows which caller changed it, with Undo.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "autoUpdate": {
-          "description": "Update this app automatically when it is closed.",
+          "description": "<volatile>",
           "type": "boolean"
          },
          "ignored": {
-          "description": "Ignore updates for this app.",
+          "description": "<volatile>",
           "type": "boolean"
          },
          "target": {
-          "description": "Bundle id or absolute app path.",
+          "description": "<volatile>",
           "type": "string"
          }
         },
@@ -2078,21 +2098,21 @@
       },
       {
        "annotations": {
-        "destructiveHint": false,
+        "destructiveHint": "<volatile>",
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": true
        },
-       "description": "Preview removal of one app and exact leftovers. Personal data is unselected unless with-data is true. Returns a caller-bound, single-use token valid for 10 minutes. Never deletes.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "target": {
-          "description": "Bundle id or absolute app path.",
+          "description": "<volatile>",
           "type": "string"
          },
          "with_data": {
-          "description": "Include personal data in the removal plan.",
+          "description": "<volatile>",
           "type": "boolean"
          }
         },
@@ -2132,17 +2152,17 @@
         "anthropic/requiresUserInteraction": true
        },
        "annotations": {
-        "destructiveHint": true,
+        "destructiveHint": "<volatile>",
         "idempotentHint": false,
-        "openWorldHint": false,
+        "openWorldHint": "<volatile>",
         "readOnlyHint": false
        },
-       "description": "Move exactly the previewed selection to the Bin. The user MUST confirm the exact plan before this tool is called. May display one macOS administrator prompt. Tokens expire after 10 minutes and cannot be reused.",
+       "description": "<volatile>",
        "inputSchema": {
         "additionalProperties": false,
         "properties": {
          "token": {
-          "description": "Single-use token from uninstall_preview.",
+          "description": "<volatile>",
           "type": "string"
          }
         },

@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to Upkeep. Versions are `MAJOR.MINOR.PATCH`; every release so far is α. The in-app notes in `Upkeep/Resources/UpkeepReleaseNotes.json` and the GitHub release notes (v1.0.1) say the same things in plainer words. Older history (Updater 0.1 to 0.12) is in the git tags.
+
+## [Unreleased]
+
+## [1.1.0] - 2026-11-27
+
+α. A new agent interface, additive for existing callers: Codex 0.171 and other `initialize` clients get the same replies as 1.0.3 apart from the version and the new fields noted below.
+
+### Added
+
+- MCP: MCP 2026-07-28 beside `initialize` (2025-06-18, 2025-11-25). Requests that send `server/discover` or put the protocol version or client capabilities in `_meta` are served statelessly, with `resultType`, `ttlMs`/`cacheScope` (one hour, public, on the static discovery, lists and reads) and `io.modelcontextprotocol/serverInfo` in each result's `_meta`. Clients on `initialize` see no change.
+- MCP: skills extension serving one `skill://upkeep/SKILL.md` (list, get, read; SHA-256 digest and size from the served bytes).
+- MCP: tasks extension, only for clients that declare it. `update` of one app returns a task whose id is its job id; `tasks/cancel` stops it until installing begins, only for the server process that started it. After the MCP server restarts a task can be polled but no longer cancelled (use Stop in Upkeep).
+- MCP: every tool has a `title`.
+- CLI: `upkeep --version` prints `upkeep 1.1.0`; with `--json`, `{"ok": true, "version": 1, "data": {"name": "upkeep", "version": "1.1.0"}}`. Works offline.
+- CLI: `upkeep mcp-manifest --json` prints the usual reply with `name`, `version` and `tools`. Root help lists `mcp`, `mcp-manifest` and `--version`.
+- `script/agent-conformance.sh` runs the shared JuniorOS conformance harness on a built helper against a fake control socket, with a baseline captured from main 52ab226. `script/mcp_selftest.py` covers the new behaviour below.
+
+### Changed
+
+- MCP: `serverInfo.version` is the app's version (was the constant "1") in both eras. Callers that compared it to "1" must not.
+- MCP: `check` and `configure` now say `destructiveHint: true` and `openWorldHint: true`, and their descriptions say why: a finished check runs the automatic updates the person turned on, and `configure` can turn them on. Hosts that ask before destructive tools may now ask before these two.
+- MCP: on the 2026-07-28 path, a request with either `_meta` key must carry both (-32602 for every method, never run as legacy); `arguments` that are not an object, null included, are -32602; a bad field is `isError` naming the field and how to fix it. None of these reach the app. The legacy path keeps its shipped answers.
+
+## [1.0.3] - 2026-11-19
+
+### Changed
+
+- When a Homebrew update needs the Mac password, Upkeep asks for it in its own password box (sudo's askpass hook, one-time key) and the update carries on in the background. The password is passed to Homebrew for that update only and never saved.
+
+## [1.0.2] - 2026-11-19
+
+### Changed
+
+- Homebrew updates that need a password run in a background Rex tab instead of asking for a command to be pasted into Terminal. Update All includes them; automatic updates and agents still leave them for the person.
+
+## [1.0.1] - 2026-11-15
+
+### Fixed
+
+- An old Updater folder holding only a lock file, left by an outdated CLI or MCP client, no longer hides Upkeep from agents; it is cleared on launch.
+
+## [1.0.0] - 2026-11-15
+
+### Added
+
+- One place for every app, driver and extension: Updates, Needs You, All Apps, Drivers & Extensions and History.
+- Uninstall with leftovers after a preview, keeping sign-ins and personal data unless ticked.
+- Per-app automatic updates and Ignore, with a note when an agent changed them.
+- CLI: `upkeep` checks, updates, uninstalls (preview, then a single-use caller-bound token) and changes settings.
+- MCP: the Swift MCP server inside the CLI (`upkeep mcp`) with the same commands as tools.
+- Adobe apps follow Creative Cloud; drivers such as Rogue Amoeba ARK and Blackmagic Desktop Video are tracked.

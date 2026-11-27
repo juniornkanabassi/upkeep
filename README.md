@@ -98,6 +98,7 @@ ln -s "/Applications/JuniorOS Apps/Upkeep.app/Contents/Helpers/upkeep" ~/.local/
 
 ```sh
 upkeep --help                      # every command; upkeep <command> --help for one
+upkeep --version                   # upkeep 1.1.0 (add --json for {ok, version, data})
 upkeep list --updates              # apps with an update waiting
 upkeep check --refresh             # check now and wait for the result
 upkeep update com.example.App      # or a path, or all; prints a job id
@@ -105,7 +106,7 @@ upkeep status <job-id>             # waiting, running, updated, noChange, failed
 upkeep history --limit 10
 ```
 
-Add `--json` for one line of JSON. Exit codes: 0 ok, 1 Upkeep refused or failed, 2 usage, 3 Upkeep is not running and could not be started.
+Add `--json` for one line of JSON: `{"version": 1, "ok": true, "data": {…}}` on success, `{"version": 1, "ok": false, "code": "…", "message": "…"}` on failure. Exit codes: 0 ok, 1 Upkeep refused or failed, 2 usage, 3 Upkeep is not running and could not be started, 4 the sandbox blocks the socket, 5 busy or timed out (`not_ready`, `busy`, `timeout`).
 
 - A second request for an app that is already updating gets the same job id back as `inProgress`. Jobs that share a tool (brew, msupdate, the App Store helper) wait their turn and show as `waiting`.
 - Apps that update somewhere else (App Store page, Creative Cloud, a Terminal command, a Chrome relaunch) come back as `handOff` with the place named. Only `update <app> --allow-handoff` opens it, and that also covers a job that falls back to a hand-off while it runs (an App Store install that cannot prove its target, a Sparkle item that turned informational). `update all` never hands off.
@@ -131,7 +132,7 @@ args = ["mcp"]
 tool_timeout_sec = 180
 ```
 
-The tools (`list`, `check`, `update`, `status`, `history`, `configure`) come from `upkeep mcp-manifest`, so they always match the command.
+The tools (`list`, `check`, `update`, `status`, `history`, `configure`, `uninstall_preview`, `uninstall_confirm`) come from `upkeep mcp-manifest`, so they always match the command. `upkeep mcp-manifest` prints the tool array; with `--json` it prints the usual reply with `name`, `version` and `tools`. Both work offline.
 
 ## Apps from the Homebrew catalogue
 
@@ -202,6 +203,8 @@ It also speaks MCP 2026-07-28 to clients that send `server/discover` or put the 
 
 - Skills (`io.modelcontextprotocol/skills`): `skills/list`, `skills/get` and `resources/read` serve one `skill://upkeep/SKILL.md`, the safe order for agents (check, update, status with wait, preview before `uninstall_confirm`). Its SHA-256 digest and size are computed from the bytes served.
 - Tasks (`io.modelcontextprotocol/tasks`): only for a client that declares it, an `update` of one app that starts or joins its job returns a task whose id is that job id. `tasks/get` maps waiting and running to `working`, a cancelled job to `cancelled`, and every other ending to `completed` with the usual tool result inside. `tasks/cancel` is the window's Stop, refused unless the same caller started the job, and ignored once installing has begun. Ownership belongs to the MCP server process, so after it restarts the task can still be polled but not cancelled; use the app's Stop instead. `update all`, hand-offs and every other tool still answer at once. Clients without the extension see no change.
+
+Since 1.1.0 both eras report the app's own version as `serverInfo` (it was "1"), every tool has a `title`, and `check` and `configure` are marked destructive and open-world, because a finished check runs the automatic updates the person turned on and `configure` can turn them on. On the 2026-07-28 path a request carrying either `_meta` key must carry both (-32602 otherwise, for every method), `arguments` that are not an object (null included) are -32602, and a bad field is `isError` naming the field and the fix; none of these reach the app. The legacy path answers exactly as before. `zsh script/agent-conformance.sh <built Upkeep.app/Contents/Helpers/upkeep>` runs the shared JuniorOS conformance harness against a fake socket, with the baseline captured from 52ab226.
 
 Uninstall stays preview then confirm; the server does not ask for confirmation through elicitation, because hosts such as the Agent SDK cancel elicitation requests. `script/mcp_selftest.py <upkeep binary>` checks both eras against a fake app socket.
 Use `upkeep status <job> --wait 50` to await an update. `check` waits at most 50 seconds

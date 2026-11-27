@@ -22,6 +22,8 @@ struct Param: Sendable {
 
 struct Command: Sendable {
   let name: String
+  /// Short human name, served as the MCP tool title.
+  let title: String
   let summary: String
   let example: String
   var params: [Param] = []
@@ -31,7 +33,7 @@ struct Command: Sendable {
 
 let commands: [Command] = [
   Command(
-    name: "list",
+    name: "list", title: "List apps",
     summary:
       "List the apps Upkeep found, with installed and available versions, capability (install, vendorTool, handOff, unsupported) and any running job id. Read-only.",
     example: "list --updates",
@@ -42,9 +44,9 @@ let commands: [Command] = [
     ],
     timeout: 60),
   Command(
-    name: "check",
+    name: "check", title: "Check for updates",
     summary:
-      "Check every app for updates and wait for the result (joins a check already running). Never installs.",
+      "Check every app for updates and wait for the result (joins a check already running). Never installs by itself, but apps the person set to update automatically may update once it finishes, as after any check.",
     example: "check --refresh",
     params: [
       Param(
@@ -54,7 +56,7 @@ let commands: [Command] = [
         minimum: 0, maximum: 50),
     ], timeout: 55),
   Command(
-    name: "update",
+    name: "update", title: "Update apps",
     summary:
       "Update one app (bundle id or path) or all. Returns a job id per app; a target already updating returns its job as inProgress, and jobs sharing a tool wait their turn. Apps that update elsewhere come back as handOff with the label unless --allow-handoff is given; Update All never hands off. A running app is only quit after the user confirms in Upkeep; otherwise the job ends as needsQuit.",
     example: "update com.example.App",
@@ -68,7 +70,7 @@ let commands: [Command] = [
           "Open the app's own updater (App Store, Creative Cloud, Terminal) for one hand-off app."),
     ]),
   Command(
-    name: "status",
+    name: "status", title: "Job and check status",
     summary:
       "Without a job id: whether a check is running, how many updates wait, and recent jobs. With one: that job's state (waiting, running, updated, noChange, failed, needsQuit, needsPermission).",
     example: "status 3f2c…",
@@ -79,16 +81,16 @@ let commands: [Command] = [
         maximum: 50),
     ], timeout: 55),
   Command(
-    name: "history",
+    name: "history", title: "Update history",
     summary: "Recorded update outcomes, newest first. Read-only.",
     example: "history --limit 10",
     params: [
       Param(name: "limit", kind: .integer, help: "1 to 500; default 20.", minimum: 1, maximum: 500)
     ]),
   Command(
-    name: "set",
+    name: "set", title: "Change app settings",
     summary:
-      "Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself. The window shows which caller changed it, with Undo.",
+      "Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself, so turning it on lets later checks download and replace that app. The window shows which caller changed it, with Undo.",
     example: "set com.example.App --auto on",
     params: [
       Param(
@@ -101,7 +103,7 @@ let commands: [Command] = [
         values: ["on", "off"]),
     ]),
   Command(
-    name: "uninstall_preview",
+    name: "uninstall_preview", title: "Preview an uninstall",
     summary:
       "Preview removal of one app and exact leftovers. Personal data is unselected unless with-data is true. Returns a caller-bound, single-use token valid for 10 minutes. Never deletes.",
     example: "uninstall /path/App.app --dry-run",
@@ -111,7 +113,7 @@ let commands: [Command] = [
         name: "with-data", kind: .switchFlag, help: "Include personal data in the removal plan."),
     ], mcpOnly: true),
   Command(
-    name: "uninstall_confirm",
+    name: "uninstall_confirm", title: "Uninstall after approval",
     summary:
       "Move exactly the previewed selection to the Bin. The user MUST confirm the exact plan before this tool is called. May display one macOS administrator prompt. Tokens expire after 10 minutes and cannot be reused.",
     example: "uninstall /path/App.app --confirm TOKEN",
@@ -121,7 +123,7 @@ let commands: [Command] = [
         required: true)
     ], timeout: 180, mcpOnly: true),
   Command(
-    name: "uninstall",
+    name: "uninstall", title: "Uninstall an app",
     summary: "Preview removal or confirm the exact preview after the user approves it.",
     example: "uninstall /path/App.app --dry-run",
     params: [
@@ -265,9 +267,16 @@ func help(_ command: Command? = nil) {
       print(
         "  \(command.name.padding(toLength: 9, withPad: " ", startingAt: 0)) \(command.summary)")
     }
+    print(
+      "  mcp       Serve these commands as MCP tools on stdin and stdout, for Claude, Codex and other agents."
+    )
+    print(
+      "  mcp-manifest  The MCP tool list as a JSON array; with --json, name, version and tools in the usual reply."
+    )
     print("  help      This text; `upkeep <command> --help` for one command with an example.")
     print(
-      "Global options: --json  --caller <name>  --request-id <id>  --timeout <seconds>  --help")
+      "Global options: --json  --caller <name>  --request-id <id>  --timeout <seconds>  --help  --version"
+    )
     print(
       "Exit codes: 0 ok, 1 Upkeep refused or failed, 2 usage, 3 app unavailable, 4 sandbox blocks socket, 5 busy or timeout."
     )
@@ -287,9 +296,17 @@ func help(_ command: Command? = nil) {
   print("Example: upkeep \(command.example)")
 }
 
+/// The bare array is the shipped format; --json wraps it with the name and version like every reply.
 func manifest() {
   let data = try! JSONSerialization.data(withJSONObject: MCPServer.tools, options: [.sortedKeys])
-  print(String(decoding: data, as: UTF8.self))
+  guard json else { return print(String(decoding: data, as: UTF8.self)) }
+  printJSON(
+    ControlResponse(
+      ok: true,
+      data: [
+        "name": "upkeep", "version": .string(MCPServer.version),
+        "tools": (try? JSONDecoder().decode(JSONValue.self, from: data)) ?? .array([]),
+      ]))
 }
 
 // MARK: Parse
@@ -317,6 +334,15 @@ func commandName() -> String? {
 guard let first = commandName() else {
   if argv.isEmpty || argv.contains("--help") || argv.contains("-h") {
     help()
+    exit(0)
+  }
+  if argv.contains("--version") {
+    if json {
+      printJSON(
+        ControlResponse(ok: true, data: ["name": "upkeep", "version": .string(MCPServer.version)]))
+    } else {
+      print("upkeep \(MCPServer.version)")
+    }
     exit(0)
   }
   usage("Missing command.", nil)

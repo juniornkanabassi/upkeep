@@ -26,7 +26,16 @@ final class MCPServer: @unchecked Sendable {
   static let modernVersion = "2026-07-28"
   static let skillsExtension = "io.modelcontextprotocol/skills"
   static let tasksExtension = "io.modelcontextprotocol/tasks"
-  static let serverInfo = ["name": "upkeep", "version": "1"]
+  /// The enclosing Upkeep.app's version (this helper ships in Contents/Helpers), so the app, the
+  /// CLI and both MCP eras share one MARKETING_VERSION. A bare build outside a bundle says "unknown".
+  static let version: String = {
+    let executable = (Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0]))
+      .resolvingSymlinksInPath()
+    let info = executable.deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("Info.plist")
+    return NSDictionary(contentsOf: info)?["CFBundleShortVersionString"] as? String ?? "unknown"
+  }()
+  static var serverInfo: [String: String] { ["name": "upkeep", "version": version] }
   /// Tasks still in progress; anything else is a finished job. `idle` is a live job between
   /// states (as `status --wait` treats it), so the client polls again.
   static let workingStates: Set<String> = [
@@ -113,7 +122,7 @@ final class MCPServer: @unchecked Sendable {
       }
       let readOnly = ["list", "status", "history", "uninstall_preview"].contains(name)
       var tool: [String: Any] = [
-        "name": name, "description": command.summary,
+        "name": name, "title": command.title, "description": command.summary,
         "inputSchema": [
           "type": "object", "properties": properties,
           "required": command.params.filter(\.required).map(\.name), "additionalProperties": false,
@@ -127,9 +136,11 @@ final class MCPServer: @unchecked Sendable {
         ],
         "annotations": [
           "readOnlyHint": readOnly,
-          "destructiveHint": name == "update" || name == "uninstall_confirm",
+          // A finished check runs the automatic updates the person turned on, and configure can
+          // turn them on, so both may replace bundles and reach vendors' servers later.
+          "destructiveHint": ["update", "uninstall_confirm", "check", "configure"].contains(name),
           "idempotentHint": name != "uninstall_confirm",
-          "openWorldHint": ["update", "check"].contains(name),
+          "openWorldHint": ["update", "check", "configure"].contains(name),
         ],
       ]
       if name == "uninstall_confirm" { tool["_meta"] = ["anthropic/requiresUserInteraction": true] }
@@ -183,7 +194,10 @@ final class MCPServer: @unchecked Sendable {
     }
     func result(_ value: [String: Any]) { send(["jsonrpc": "2.0", "id": id, "result": value]) }
     let meta = params["_meta"] as? [String: Any] ?? [:]
-    if method == "server/discover" || meta["io.modelcontextprotocol/protocolVersion"] != nil {
+    // Either modern key makes the request modern, so a half-formed one is refused, never run as legacy.
+    if method == "server/discover" || meta["io.modelcontextprotocol/protocolVersion"] != nil
+      || meta["io.modelcontextprotocol/clientCapabilities"] != nil
+    {
       return receiveModern(method, id: id, requestID: requestID, params: params, meta: meta)
     }
     switch method {
@@ -194,7 +208,7 @@ final class MCPServer: @unchecked Sendable {
       let version = params["protocolVersion"] as? String
       result([
         "protocolVersion": version == "2025-06-18" ? "2025-06-18" : "2025-11-25",
-        "capabilities": ["tools": [:]], "serverInfo": ["name": "upkeep", "version": "1"],
+        "capabilities": ["tools": [:]], "serverInfo": Self.serverInfo,
         "instructions": Self.instructions,
       ])
     case "ping": result([:])
@@ -283,7 +297,7 @@ final class MCPServer: @unchecked Sendable {
       let oneApp =
         params["name"] as? String == "update"
         && (params["arguments"] as? [String: Any])?["target"] as? String != "all"
-      callTool(params, id: id, requestID: requestID) { [self] response in
+      callTool(params, id: id, requestID: requestID, modern: true) { [self] response in
         // Only one app's live job maps onto a task; Update All, hand-offs and refusals answer at once.
         guard tasksDeclared, oneApp, let job = Self.liveJob(response) else {
           return Self.complete(Self.toolResult(response))
@@ -391,8 +405,9 @@ final class MCPServer: @unchecked Sendable {
   // MARK: Tool calls
 
   /// Validates and forwards one tools/call; `body` turns the app's answer into the reply.
+  /// Legacy keeps its shipped answers to bad arguments; modern names the problem.
   private func callTool(
-    _ params: [String: Any], id: Any, requestID: String,
+    _ params: [String: Any], id: Any, requestID: String, modern: Bool = false,
     body: @escaping @Sendable (ControlResponse) -> [String: Any]
   ) {
     guard let name = params["name"] as? String,
@@ -403,12 +418,24 @@ final class MCPServer: @unchecked Sendable {
     }
     let schema = tool["inputSchema"] as! [String: Any]
     let arguments = params["arguments"] as? [String: Any] ?? [:]
-    if (params["arguments"] != nil && !(params["arguments"] is [String: Any]))
-      || !Self.valid(arguments, schema: schema)
-    {
+    let notObject = params["arguments"] != nil && !(params["arguments"] is [String: Any])
+    if modern && notObject {
       send(
-        body(.failure("invalid_arguments", "Arguments do not match the tool's inputSchema."))
-          .merging(["jsonrpc": "2.0", "id": id]) { $1 })
+        [
+          "jsonrpc": "2.0", "id": id,
+          "error": ["code": -32602, "message": "arguments must be an object"],
+        ])
+      return
+    }
+    if let problem = notObject
+      ? "arguments must be an object." : Self.problem(arguments, schema: schema)
+    {
+      let message =
+        modern
+        ? "Invalid arguments: \(problem) Fix it and call again; tools/list gives each tool's inputSchema."
+        : "Arguments do not match the tool's inputSchema."
+      send(
+        body(.failure("invalid_arguments", message)).merging(["jsonrpc": "2.0", "id": id]) { $1 })
       return
     }
     var args: [String: String] = [:]
@@ -483,30 +510,39 @@ final class MCPServer: @unchecked Sendable {
     return nil
   }
 
-  private static func valid(_ arguments: [String: Any], schema: [String: Any]) -> Bool {
+  /// The first way `arguments` break the schema, or nil when they fit.
+  private static func problem(_ arguments: [String: Any], schema: [String: Any]) -> String? {
     let properties = schema["properties"] as! [String: [String: Any]]
-    guard (schema["required"] as! [String]).allSatisfy({ arguments[$0] != nil }) else {
-      return false
+    if let missing = (schema["required"] as! [String]).first(where: { arguments[$0] == nil }) {
+      return "\(missing) is required."
     }
-    for (key, value) in arguments {
-      guard let property = properties[key] else { return false }
+    for (key, value) in arguments.sorted(by: { $0.key < $1.key }) {
+      guard let property = properties[key] else { return "\(key) is not an argument of this tool." }
       switch property["type"] as? String {
       case "boolean":
         guard let n = value as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() else {
-          return false
+          return "\(key) must be true or false."
         }
       case "integer":
         guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(),
           n.doubleValue.isFinite, n.doubleValue.rounded() == n.doubleValue
-        else { return false }
-        if let min = property["minimum"] as? Int, n.doubleValue < Double(min) { return false }
-        if let max = property["maximum"] as? Int, n.doubleValue > Double(max) { return false }
+        else { return "\(key) must be a whole number." }
+        if let min = property["minimum"] as? Int, n.doubleValue < Double(min) {
+          return "\(key) must be at least \(min)."
+        }
+        if let max = property["maximum"] as? Int, n.doubleValue > Double(max) {
+          return "\(key) must be at most \(max)."
+        }
       default:
-        guard let s = value as? String, !s.isEmpty else { return false }
-        if let values = property["enum"] as? [String], !values.contains(s) { return false }
+        guard let s = value as? String, !s.isEmpty else {
+          return "\(key) must be a non-empty string."
+        }
+        if let values = property["enum"] as? [String], !values.contains(s) {
+          return "\(key) must be one of \(values.joined(separator: ", "))."
+        }
       }
     }
-    return true
+    return nil
   }
 
   private static func toolResult(_ response: ControlResponse) -> [String: Any] {

@@ -5,7 +5,9 @@ usage: script/mcp_selftest.py <path to the built upkeep binary> [baseline transc
 
 Covers both handshakes (initialize at 2025-06-18 and 2025-11-25, and 2026-07-28 `_meta`),
 skills/list, skills/get and resources/read with the digest re-hashed from the served text,
-tasks create/get/cancel, and that undeclared or unknown capabilities change nothing.
+tasks create/get/cancel, and that undeclared or unknown capabilities change nothing. Both eras
+report the app's version (`upkeep --version`) as serverInfo, and the catalogues served as public
+are identical for clients with different capabilities.
 """
 
 import hashlib, json, os, shutil, socket, subprocess, sys, tempfile, threading
@@ -111,6 +113,7 @@ try:
         rpc(4, "tools/call", {"name": "update", "arguments": {"nope": 1}}),
         rpc(5, "nope/nope"), rpc(6, "ping"), rpc(7, "resources/list"),
         rpc(8, "tools/call", {"name": "update", "arguments": {"target": "legacy"}}),
+        rpc(9, "tools/call", {"name": "history", "arguments": [1]}),
     ]
     old = session(legacy, home)
     check(old[0]["result"]["protocolVersion"] == "2025-06-18", "legacy: initialize keeps 2025-06-18")
@@ -120,6 +123,12 @@ try:
     check(old[6].get("error", {}).get("code") == -32601, "legacy: resources/list still unknown")
     check(old[7]["result"]["structuredContent"]["data"]["results"][0]["jobId"] == "legacy",
           "legacy: update answers synchronously, no task")
+    version = (subprocess.run([BINARY, "--version"], capture_output=True, text=True, timeout=10).stdout.split() or ["missing"])[-1]
+    check(version != "1" and old[0]["result"]["serverInfo"] == {"name": "upkeep", "version": version}
+          and old[1]["result"]["serverInfo"]["version"] == version, f"legacy: serverInfo is upkeep {version}")
+    check(old[8]["result"]["isError"] is True and old[8]["result"]["structuredContent"]["message"]
+          == "Arguments do not match the tool's inputSchema.", "legacy: non-object arguments keep the shipped isError reply")
+    check(all(t.get("title") for t in old[2]["result"]["tools"]), "legacy: every tool has a title")
     if len(sys.argv) > 2:
         baseline = [normalised(json.loads(line)) for line in open(sys.argv[2])]
         # The baseline was recorded with no app running; only reply 8 depends on the socket.
@@ -139,6 +148,8 @@ try:
         rpc(10, "tools/list", meta={"io.modelcontextprotocol/protocolVersion": "2026-07-28"}),
         rpc(11, "resources/list", meta=MODERN),
         rpc(12, "resources/templates/list", meta=MODERN),
+        rpc(13, "tools/call", {"name": "history", "arguments": [1]}, MODERN),
+        rpc(14, "tools/call", {"name": "history", "arguments": {"limit": "x"}}, MODERN),
     ], home)
     r = {reply["id"]: reply for reply in modern}
     discover = r[1]["result"]
@@ -148,8 +159,28 @@ try:
           and "resources" in discover["capabilities"], "modern: declares resources, skills and tasks")
     check(all(r[i]["result"].get("ttlMs", -1) >= 0 and r[i]["result"].get("cacheScope") in ("public", "private")
               for i in (1, 2, 3, 4, 5, 11, 12)), "modern: ttlMs and cacheScope on discover, lists and reads")
-    check(all(r[i]["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]["name"] == "upkeep"
-              for i in (1, 2, 3, 7)), "modern: serverInfo in result _meta")
+    check(all(r[i]["result"]["_meta"]["io.modelcontextprotocol/serverInfo"] == {"name": "upkeep", "version": version}
+              for i in (1, 2, 3, 7)), f"modern: serverInfo upkeep {version} in result _meta")
+    check(r[13].get("error", {}).get("code") == -32602, "modern: non-object arguments are -32602")
+    before = len(seen)
+    caps_only = {"io.modelcontextprotocol/clientCapabilities": {}}
+    strict = session([
+        rpc(1, "tools/list", meta=caps_only),
+        rpc(2, "tools/call", {"name": "update", "arguments": {"target": "caps-only"}}, caps_only),
+        rpc(3, "tools/call", {"name": "update", "arguments": None}, MODERN),
+        rpc(4, "tools/call", {"name": "update", "arguments": "all"}, MODERN),
+        rpc(5, "tools/call", {"name": "update"}, MODERN),
+    ], home)
+    s = {reply["id"]: reply for reply in strict}
+    check(all(s[i].get("error", {}).get("code") == -32602 for i in (1, 2)),
+          "modern: clientCapabilities without protocolVersion is -32602 for tools/list and tools/call")
+    check(all(s[i].get("error", {}).get("code") == -32602 for i in (3, 4)), "modern: null or scalar arguments are -32602")
+    check(s[5]["result"]["isError"] is True and "target is required" in s[5]["result"]["structuredContent"]["message"],
+          "modern: absent arguments mean {} and are validated")
+    check(len(seen) == before, "modern: refused requests never reach the app")
+    bad = r[14]["result"]
+    check(bad["isError"] is True and "limit must be a whole number" in bad["structuredContent"]["message"],
+          "modern: a bad field is isError naming the field")
     text = r[5]["result"]["contents"][0]["text"].encode()
     digest = "sha256:" + hashlib.sha256(text).hexdigest()
     for source, entry in (("skills/list", r[3]["result"]["skills"][0]), ("skills/get", r[4]["result"]["skill"])):
@@ -180,6 +211,8 @@ try:
         rpc(10, "tools/call", {"name": "update", "arguments": {"target": "handoff"}}, TASKS),
         rpc(11, "tasks/update", {"taskId": "t1", "inputResponses": {}}, TASKS),
         rpc(12, "tools/call", {"name": "list", "arguments": {}}, TASKS),
+        rpc(13, "server/discover", meta=TASKS),
+        rpc(14, "tools/list", meta=TASKS),
     ], home)
     t = {reply["id"]: reply for reply in tasked}
     created = t[1]["result"]
@@ -198,8 +231,16 @@ try:
     check("taskId" not in t[9]["result"] and "taskId" not in t[10]["result"], "tasks: update all and hand-offs stay synchronous")
     check(t[11].get("error", {}).get("code") == -32602, "tasks: tasks/update is refused")
     check("taskId" not in t[12]["result"], "tasks: other tools never become tasks")
+    check(t[13]["result"] == discover and t[14]["result"] == r[2]["result"] and discover["cacheScope"] == "public",
+          "modern: public discover and tools/list are identical for clients with and without tasks")
     callers = {s["caller"] for s in seen if s["command"] in ("update", "cancel") and s["args"].get("target", s["args"].get("job", "")).startswith("t")}
     check(len(callers) == 1, "modern: one stable caller across stateless requests")
+
+    # A restarted server (same client name, new process) cannot cancel the old process's task.
+    session([rpc(1, "tools/call", {"name": "update", "arguments": {"target": "t3"}}, TASKS)], home)
+    restarted = session([rpc(1, "tasks/cancel", {"taskId": "t3"}, TASKS), rpc(2, "tasks/get", {"taskId": "t3"}, TASKS)], home)
+    check(restarted[0].get("error", {}).get("code") == -32602 and restarted[1]["result"]["status"] == "working"
+          and not jobs["t3"]["cancelled"], "tasks: after a restart the task can be polled but not cancelled")
 finally:
     listener.close()
     shutil.rmtree(home, ignore_errors=True)

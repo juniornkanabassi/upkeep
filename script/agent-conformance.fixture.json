@@ -3,7 +3,7 @@
  "version": "1.1.0",
  "pass_env": ["PATH"],
  "env": {"UPKEEP_HOME": "{home}"},
- "volatile_keys": [],
+ "volatile_keys": ["description", "destructiveHint", "openWorldHint"],
  "timeout_s": 20,
  "session_timeout_s": 90,
  "fake": {
@@ -54,19 +54,33 @@
   "read": {"name": "status", "arguments": {}},
   "invalid": {"name": "history", "arguments": {"limit": "x"}},
   "calls": [
-   {"name": "list", "arguments": {"updatesOnly": true}},
-   {"name": "update", "arguments": {"target": "-x y $(id) ;"}, "backend_receives": "-x y $(id) ;"},
-   {"name": "configure", "arguments": {"target": "com.example.Missing", "autoUpdate": true}}
+   {"name": "list", "arguments": {"updatesOnly": true}, "outcome": "success", "expect": {"ok": true, "version": 1}},
+   {"name": "update", "arguments": {"target": "-x y $(id) ;"}, "backend_receives": "-x y $(id) ;", "outcome": "success", "expect": {"ok": true, "data": {"results": [{"jobId": "job-1", "name": "Fixture", "state": "running", "status": "started"}]}}},
+   {"name": "configure", "arguments": {"target": "com.example.Missing", "autoUpdate": true}, "outcome": "error", "expect": {"ok": false, "code": "not_found"}}
   ],
   "hints": {
    "list": {"readOnlyHint": true, "destructiveHint": false},
    "status": {"readOnlyHint": true},
    "history": {"readOnlyHint": true},
-   "check": {"readOnlyHint": false, "openWorldHint": true},
+   "check": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true},
+   "configure": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true},
    "update": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true},
    "uninstall_preview": {"readOnlyHint": true, "destructiveHint": false},
    "uninstall_confirm": {"destructiveHint": true, "idempotentHint": false}
   }
  },
- "public_cache": ["server/discover", "tools/list", "resources/list", "resources/templates/list"]
+ "public_cache": ["server/discover", "tools/list", "resources/list", "resources/templates/list"],
+ "cache_exceptions": {
+  "server/discover": {"ttlMs": 3600000, "cacheScope": "public", "reason": "Static catalogue built into the binary, identical for every caller and capability profile (Upkeep's shipped one-hour hint, STANDARD Decisions: Caching); mcp_selftest compares two client profiles"},
+  "tools/list": {"ttlMs": 3600000, "cacheScope": "public", "reason": "Static catalogue built into the binary, identical for every caller and capability profile (Upkeep's shipped one-hour hint, STANDARD Decisions: Caching); mcp_selftest compares two client profiles"},
+  "resources/list": {"ttlMs": 3600000, "cacheScope": "public", "reason": "Static catalogue built into the binary, identical for every caller and capability profile (Upkeep's shipped one-hour hint, STANDARD Decisions: Caching); mcp_selftest compares two client profiles"},
+  "resources/templates/list": {"ttlMs": 3600000, "cacheScope": "public", "reason": "Static catalogue built into the binary, identical for every caller and capability profile (Upkeep's shipped one-hour hint, STANDARD Decisions: Caching); mcp_selftest compares two client profiles"}
+ },
+ "app_suite": {
+  "commands": [
+   {"name": "mcp-selftest", "argv": ["/bin/zsh", "-c", "python3 -I mcp_selftest.py \"$UPKEEP_CONFORMANCE_HELPER\""], "cwd": ".", "timeout_s": 600}
+  ],
+  "extensions": {"io.modelcontextprotocol/skills": "mcp-selftest", "io.modelcontextprotocol/tasks": "mcp-selftest"},
+  "covers": ["M11", "M12"]
+ }
 }
