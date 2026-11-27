@@ -27,8 +27,11 @@ final class MCPServer: @unchecked Sendable {
   static let skillsExtension = "io.modelcontextprotocol/skills"
   static let tasksExtension = "io.modelcontextprotocol/tasks"
   static let serverInfo = ["name": "upkeep", "version": "1"]
-  /// Tasks still in progress; anything else is a finished job.
-  static let workingStates: Set<String> = ["waiting", "running", "waitingForQuit", "cancelling"]
+  /// Tasks still in progress; anything else is a finished job. `idle` is a live job between
+  /// states (as `status --wait` treats it), so the client polls again.
+  static let workingStates: Set<String> = [
+    "waiting", "running", "waitingForQuit", "cancelling", "idle",
+  ]
 
   static let skillURI = "skill://upkeep/SKILL.md"
   static let skillDescription =
@@ -277,10 +280,12 @@ final class MCPServer: @unchecked Sendable {
       guard uri == Self.skillURI else { return fail(-32602, "Unknown skill \(uri ?? "")") }
       reply(Self.complete(cached.merging(["skill": Self.skillEntry]) { $1 }))
     case "tools/call":
-      let name = params["name"] as? String
+      let oneApp =
+        params["name"] as? String == "update"
+        && (params["arguments"] as? [String: Any])?["target"] as? String != "all"
       callTool(params, id: id, requestID: requestID) { [self] response in
-        // Only one live job maps onto a task; Update All, hand-offs and refusals answer at once.
-        guard tasksDeclared, name == "update", let job = Self.liveJob(response) else {
+        // Only one app's live job maps onto a task; Update All, hand-offs and refusals answer at once.
+        guard tasksDeclared, oneApp, let job = Self.liveJob(response) else {
           return Self.complete(Self.toolResult(response))
         }
         let created = lock.withLock {

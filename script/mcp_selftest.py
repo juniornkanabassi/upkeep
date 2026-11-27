@@ -26,8 +26,8 @@ def answer(request):
     command, args = request["command"], request.get("args", {})
     if command == "update":
         target = args["target"]
-        if target == "all":
-            return {"ok": True, "data": {"results": [{"jobId": "j1", "state": "running"}, {"jobId": "j2", "state": "running"}]}}
+        if target == "all":  # one app waiting: still Update All, so still no task
+            return {"ok": True, "data": {"results": [{"jobId": "j1", "status": "started", "state": "running"}]}}
         if target == "handoff":
             return {"ok": True, "data": {"results": [{"status": "handOff", "label": "App Store"}]}}
         jobs[target] = {"polls": 0, "caller": request["caller"], "cancelled": False}

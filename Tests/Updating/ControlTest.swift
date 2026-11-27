@@ -393,6 +393,58 @@ final class ControlTest: XCTestCase {
     XCTAssertEqual(result.status, 0, result.output)
   }
 
+  /// MCP 2026-07-28 tasks against the real scheduler: a queued update becomes a task,
+  /// tasks/cancel stops it, and another caller's job cannot be cancelled.
+  func testMCPTasksDriveTheRealScheduler() async throws {
+    let harness = try harness()
+    let gate = AsyncStream<Void>.makeStream()
+    let busy = try fixtureApp(harness, name: "Busy", lock: "tool:fake", gate: gate.stream)
+    let queued = try fixtureApp(harness, name: "Queued", lock: "tool:fake")
+    harness.apps = [busy, queued]
+    let busyResults = try await updateResults(
+      harness, ["target": busy.fileURL.path], caller: "agent-a")
+    let busyJob = try XCTUnwrap(busyResults.first?["jobId"]?.stringValue)
+    let meta: [String: Any] = [
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": ["name": "tasktest"],
+      "io.modelcontextprotocol/clientCapabilities": [
+        "extensions": ["io.modelcontextprotocol/tasks": [String: Any]()]
+      ],
+    ]
+    let session = try MCPSession(
+      adapter: helpers.appendingPathComponent("Helpers/upkeep"), home: harness.home)
+    defer { session.close() }
+    func result(_ reply: [String: Any]) -> [String: Any] {
+      reply["result"] as? [String: Any] ?? [:]
+    }
+
+    let created = result(
+      try await session.ask(
+        "tools/call",
+        ["name": "update", "arguments": ["target": queued.fileURL.path], "_meta": meta]))
+    XCTAssertEqual(created["resultType"] as? String, "task")
+    XCTAssertEqual(created["status"] as? String, "working")
+    let taskID = try XCTUnwrap(created["taskId"] as? String)
+    let waiting = try await session.ask("tasks/get", ["taskId": taskID, "_meta": meta])
+    XCTAssertEqual(result(waiting)["status"] as? String, "working")
+    let foreign = try await session.ask("tasks/cancel", ["taskId": busyJob, "_meta": meta])
+    XCTAssertEqual((foreign["error"] as? [String: Any])?["code"] as? Int, -32602)
+    let cancel = try await session.ask("tasks/cancel", ["taskId": taskID, "_meta": meta])
+    XCTAssertEqual(result(cancel)["resultType"] as? String, "complete")
+
+    gate.continuation.finish()
+    _ = try await waitForJob(harness, taskID)
+    let ended = try await session.ask("tasks/get", ["taskId": taskID, "_meta": meta])
+    XCTAssertEqual(result(ended)["status"] as? String, "cancelled")
+    _ = try await waitForJob(harness, busyJob)
+    let finished = result(try await session.ask("tasks/get", ["taskId": busyJob, "_meta": meta]))
+    XCTAssertEqual(finished["status"] as? String, "completed")
+    let inline = (finished["result"] as? [String: Any])?["structuredContent"] as? [String: Any]
+    XCTAssertEqual(
+      ((inline?["data"] as? [String: Any])?["job"] as? [String: Any])?["state"] as? String,
+      "updated")
+  }
+
   /// Retrying a request with the same id acts once and replays the first answer.
   func testRetriedRequestIDsActOnce() async throws {
     let harness = try harness()
@@ -956,6 +1008,56 @@ final class FixtureInstall: UpdateOperation, @unchecked Sendable {
       finish()
     }
   }
+}
+
+/// One `upkeep mcp` process answering one request at a time, so each step sees the last.
+final class MCPSession: @unchecked Sendable {
+  private let process = Process()
+  private let input = Pipe()
+  private let output = Pipe()
+  private var buffer = Data()
+  private var nextID = 0
+
+  init(adapter: URL, home: URL) throws {
+    process.executableURL = adapter
+    process.arguments = ["mcp"]
+    var environment = ProcessInfo.processInfo.environment
+    environment["UPKEEP_HOME"] = home.path
+    process.environment = environment
+    process.standardInput = input
+    process.standardOutput = output
+    try process.run()
+  }
+
+  /// Blocks off the main actor, which the app's control service needs to answer.
+  func ask(_ method: String, _ params: [String: Any]) async throws -> [String: Any] {
+    nextID += 1
+    let id = nextID
+    let line =
+      try JSONSerialization.data(
+        withJSONObject: ["jsonrpc": "2.0", "id": id, "method": method, "params": params])
+      + Data([10])
+    let reply = try await Task.detached { [self] in try exchange(line, id: id) }.value
+    return try XCTUnwrap(JSONSerialization.jsonObject(with: reply) as? [String: Any])
+  }
+
+  private func exchange(_ line: Data, id: Int) throws -> Data {
+    input.fileHandleForWriting.write(line)
+    while true {
+      if let end = buffer.firstIndex(of: 10) {
+        let reply = Data(buffer.prefix(upTo: end))
+        buffer = Data(buffer.suffix(from: end + 1))
+        let object = try? JSONSerialization.jsonObject(with: reply) as? [String: Any]
+        if object?["id"] as? Int == id { return reply }
+        continue
+      }
+      let chunk = output.fileHandleForReading.availableData
+      guard !chunk.isEmpty else { throw CocoaError(.fileReadUnknown) }
+      buffer += chunk
+    }
+  }
+
+  func close() { process.terminate() }
 }
 
 final class OpenCount: Sendable {
