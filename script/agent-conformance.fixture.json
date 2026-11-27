@@ -57,12 +57,12 @@
   ]
  },
  "mcp": {
-  "read": {"name": "status", "arguments": {}},
-  "invalid": {"name": "history", "arguments": {"limit": "x"}},
+  "read": {"compare": "json", "name": "status", "arguments": {}},
+  "invalid": {"compare": "json", "name": "history", "arguments": {"limit": "x"}},
   "calls": [
-   {"name": "list", "arguments": {"updatesOnly": true}, "outcome": "success", "expect": {"ok": true, "version": 1}},
-   {"name": "update", "arguments": {"target": "-x y $(id) ;"}, "backend_receives": "-x y $(id) ;", "outcome": "success", "expect": {"ok": true, "data": {"results": [{"jobId": "job-1", "name": "Fixture", "state": "running", "status": "started"}]}}},
-   {"name": "configure", "arguments": {"target": "com.example.Missing", "autoUpdate": true}, "outcome": "error", "expect": {"ok": false, "code": "not_found"}}
+   {"compare": "json", "name": "list", "arguments": {"updatesOnly": true}, "outcome": "success", "expect": {"ok": true, "version": 1}},
+   {"compare": "json", "name": "update", "arguments": {"target": "-x y $(id) ;"}, "backend_receives": "-x y $(id) ;", "outcome": "success", "expect": {"ok": true, "data": {"results": [{"jobId": "job-1", "name": "Fixture", "state": "running", "status": "started"}]}}},
+   {"compare": "json", "name": "configure", "arguments": {"target": "com.example.Missing", "autoUpdate": true}, "outcome": "error", "expect": {"ok": false, "code": "not_found"}}
   ],
   "hints": {
    "list": {"readOnlyHint": true, "destructiveHint": false},
