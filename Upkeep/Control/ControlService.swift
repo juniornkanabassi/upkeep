@@ -52,6 +52,7 @@ final class ControlService {
       if let notReady = await ready(needsCheck: true) { return notReady }
       return update(args, caller: request.caller)
     case "status": return await statusWaiting(args)
+    case "cancel": return cancel(jobID: args["job"] ?? "", caller: request.caller)
     case "set": return configure(args, caller: request.caller)
     case "uninstall_preview", "uninstall_confirm":
       return await uninstallRequest(request)
@@ -347,6 +348,26 @@ final class ControlService {
       return .failure("not_found", "No job \(jobID) since Upkeep started.")
     }
     return ControlResponse(ok: true, data: ["job": job])
+  }
+
+  /// The window's Stop for a job this caller started (MCP tasks/cancel). Once an install
+  /// commits the operation ignores it and finishes, so status may still end as updated.
+  private func cancel(jobID: String, caller: String) -> ControlResponse {
+    guard let job = dependencies.updating.job(withID: jobID) else {
+      return .failure("not_found", "No job \(jobID) since Upkeep started.")
+    }
+    // Several agents at once: nobody stops a job someone else (or the window) started.
+    guard callers[jobID] == caller else {
+      return .failure(
+        "forbidden_caller",
+        "Job \(jobID) was started by \(callers[jobID] ?? "the Upkeep window"); only that caller can stop it."
+      )
+    }
+    if job.state != nil, let app = dependencies.apps().first(where: { $0.identifier == job.appURL })
+    {
+      dependencies.updating.cancel(app)
+    }
+    return status(jobID: jobID)
   }
 
   private func history(limit: Int) -> ControlResponse {

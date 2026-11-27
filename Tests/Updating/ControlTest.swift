@@ -353,6 +353,46 @@ final class ControlTest: XCTestCase {
     XCTAssertLessThanOrEqual(firstRun.end, secondRun.start, "jobs on one tool never overlap")
   }
 
+  /// MCP tasks/cancel uses the window's Stop, and only for a job the same caller started.
+  func testCancelStopsOnlyTheCallersOwnJob() async throws {
+    let harness = try harness()
+    let gate = AsyncStream<Void>.makeStream()
+    let busy = try fixtureApp(harness, name: "Busy", lock: "tool:fake", gate: gate.stream)
+    let queued = try fixtureApp(harness, name: "Queued", lock: "tool:fake")
+    harness.apps = [busy, queued]
+    _ = try await updateResults(harness, ["target": busy.fileURL.path], caller: "agent-a")
+    let queuedResults = try await updateResults(
+      harness, ["target": queued.fileURL.path], caller: "agent-b")
+    let started = try XCTUnwrap(queuedResults.first)
+    XCTAssertEqual(started["state"], "waiting")
+    let job = try XCTUnwrap(started["jobId"]?.stringValue)
+
+    let refused = try await request(harness, "cancel", ["job": job], caller: "agent-a")
+    XCTAssertEqual(refused.code, "forbidden_caller", "another agent cannot stop it")
+    let missing = try await request(harness, "cancel", ["job": "nope"], caller: "agent-b")
+    XCTAssertEqual(missing.code, "not_found")
+    let cancelled = try await request(harness, "cancel", ["job": job], caller: "agent-b")
+    XCTAssertTrue(cancelled.ok, cancelled.message ?? "")
+    gate.continuation.finish()
+    let settled = try await waitForJob(harness, job)
+    XCTAssertEqual(settled["state"], "cancelled")
+    let info = try XCTUnwrap(
+      NSDictionary(contentsOf: queued.fileURL.appendingPathComponent("Contents/Info.plist")))
+    XCTAssertEqual(info["CFBundleShortVersionString"] as? String, "1.0", "nothing was replaced")
+  }
+
+  /// Runs script/mcp_selftest.py (both handshakes, skills, tasks) against the shipped helper.
+  func testMCPSelfTestCoversBothProtocolEras() async throws {
+    let script = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("script/mcp_selftest.py")
+    let result = try await run(
+      URL(fileURLWithPath: "/usr/bin/python3"),
+      ["-I", script.path, helpers.appendingPathComponent("Helpers/upkeep").path],
+      home: try disposableDirectory())
+    XCTAssertEqual(result.status, 0, result.output)
+  }
+
   /// Retrying a request with the same id acts once and replays the first answer.
   func testRetriedRequestIDsActOnce() async throws {
     let harness = try harness()
@@ -977,16 +1017,20 @@ final class InstallLog: Sendable {
       try Data().write(to: old.appendingPathComponent("cli-launch.lock"))
       try Data("history".utf8).write(to: new.appendingPathComponent("history.jsonl"))
       XCTAssertFalse(UpkeepIdentityMigration.holdsData(old))
-      XCTAssertEqual(UpkeepIdentityMigration.root(in: root).standardizedFileURL.path, new.standardizedFileURL.path)
+      XCTAssertEqual(
+        UpkeepIdentityMigration.root(in: root).standardizedFileURL.path,
+        new.standardizedFileURL.path)
       let oldDomain = "MigrationOld." + UUID().uuidString
       let newDomain = "MigrationNew." + UUID().uuidString
       defer {
         UserDefaults.standard.removeTestPersistentDomain(forName: oldDomain)
         UserDefaults.standard.removeTestPersistentDomain(forName: newDomain)
       }
-      _ = try UpkeepIdentityMigration.migrate(support: root, oldDomain: oldDomain, newDomain: newDomain)
+      _ = try UpkeepIdentityMigration.migrate(
+        support: root, oldDomain: oldDomain, newDomain: newDomain)
       XCTAssertFalse(FileManager.default.fileExists(atPath: old.path), "scratch folder removed")
-      XCTAssertTrue(FileManager.default.fileExists(atPath: new.appendingPathComponent("history.jsonl").path))
+      XCTAssertTrue(
+        FileManager.default.fileExists(atPath: new.appendingPathComponent("history.jsonl").path))
       // Real data in the old folder still counts.
       try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
       try Data("history".utf8).write(to: old.appendingPathComponent("history.jsonl"))

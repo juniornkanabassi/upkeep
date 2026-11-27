@@ -196,7 +196,14 @@ Based on [Latest by Max Langer and contributors](https://github.com/mangerlahn/L
 Distributed under [GPL version 3](LICENSE.md). Binary distributions must include corresponding source. This software comes without warranty.
 
 The MCP server is built into the Swift CLI and needs no Node installation. It negotiates
-2025-11-25 or 2025-06-18, returns structured results, and accepts cancellation of waits.
+2025-11-25 or 2025-06-18 through `initialize` exactly as before, returns structured results, and accepts cancellation of waits.
+
+It also speaks MCP 2026-07-28 to clients that send `server/discover` or put the version and capabilities in each request's `_meta` (Claude Code 2.1.331 does; Codex 0.171 uses `initialize`). Those requests are stateless, carry `resultType`, use the new error numbers (-32602 for unknown resources and tasks, -32021 for a missing client capability, -32022 for an unsupported version) and have `ttlMs` and `cacheScope` on discovery, lists and reads. On that path the server adds two extensions:
+
+- Skills (`io.modelcontextprotocol/skills`): `skills/list`, `skills/get` and `resources/read` serve one `skill://upkeep/SKILL.md`, the safe order for agents (check, update, status with wait, preview before `uninstall_confirm`). Its SHA-256 digest and size are computed from the bytes served.
+- Tasks (`io.modelcontextprotocol/tasks`): only for a client that declares it, an `update` that starts or joins one job returns a task whose id is that job id. `tasks/get` maps waiting and running to `working`, a cancelled job to `cancelled`, and every other ending to `completed` with the usual tool result inside. `tasks/cancel` is the window's Stop, refused unless the same caller started the job, and ignored once installing has begun. `update all`, hand-offs and every other tool still answer at once. Clients without the extension see no change.
+
+Uninstall stays preview then confirm; the server does not ask for confirmation through elicitation, because hosts such as the Agent SDK cancel elicitation requests. `script/mcp_selftest.py <upkeep binary>` checks both eras against a fake app socket.
 Use `upkeep status <job> --wait 50` to await an update. `check` waits at most 50 seconds
 (default 45) and returns `checking: true` when more time is needed. Cancelling a wait
 never cancels an already accepted update.
