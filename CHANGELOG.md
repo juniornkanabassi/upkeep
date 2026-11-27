@@ -10,9 +10,11 @@ All notable changes to Upkeep. Versions are `MAJOR.MINOR.PATCH`; every release s
 
 ### Changed
 
-- CLI and MCP (both eras): `check` no longer says it never installs. Its summary, `upkeep check --help`, the top-level help, `upkeep mcp-manifest` and the `initialize` catalogue now say that a finished check installs the waiting updates for closed apps the person set to update automatically. `set`/`configure` adds that turning auto on lets later checks download and replace that app. These are the descriptions the 2026-07-28 catalogue already used, so it is unchanged.
+- CLI and MCP (both eras): `check` no longer says it never installs. Its summary, `upkeep check --help`, `upkeep set --help`, the top-level help, `upkeep mcp-manifest` and the `initialize` catalogue now say that a finished check installs the waiting updates for closed apps the person set to update automatically. `set`/`configure` adds that turning auto on lets later checks download and replace that app. These are the descriptions the 2026-07-28 catalogue already used, so it is unchanged.
 - MCP, `initialize` path and `upkeep mcp-manifest` (legacy-visible): `check` and `configure` now say `destructiveHint: true`, and `configure` says `openWorldHint: true`, as the 2026-07-28 catalogue already did. Hosts that gate destructive tools may now ask before `check` or `configure`. This closes the known gap noted in 1.1.0.
 - Skill (`skill://upkeep/SKILL.md`): step 1 no longer says a check never installs; it says a finished check can replace apps set to update automatically. Its digest and size change accordingly.
+- README: the background-check paragraph and the agent section no longer say Upkeep never installs on its own, and drop the stale line saying there is no per-app automatic-update setting.
+- Not changed yet: Settings → General still says "Upkeep never installs on its own" under Check for updates. Correcting it needs new window snapshots and translations.
 - `script/agent-conformance.baseline.json` and `script/mcp_legacy_baseline.json` recaptured for these deliberate changes only (see the final-fix report).
 
 ## [1.1.1] - 2026-11-27

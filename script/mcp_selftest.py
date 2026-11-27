@@ -188,7 +188,7 @@ try:
             json.dump(odd, f, indent=1, sort_keys=True)
             f.write("\n")
     with open(expected_path) as f:
-        check(odd == json.load(f), f"legacy: odd inputs ({len(odd)} replies) identical to main 52ab226")
+        check(odd == json.load(f), f"legacy: odd inputs ({len(odd)} replies) identical to the recorded baseline (main 52ab226, tools/list recaptured at 1.1.2)")
     if len(sys.argv) > 2:
         baseline = [normalised(json.loads(line)) for line in open(sys.argv[2])]
         # The baseline was recorded with no app running; only reply 8 depends on the socket.
