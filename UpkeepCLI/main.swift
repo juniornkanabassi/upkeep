@@ -46,7 +46,7 @@ let commands: [Command] = [
   Command(
     name: "check", title: "Check for updates",
     summary:
-      "Check every app for updates and wait for the result (joins a check already running). Never installs by itself, but apps the person set to update automatically may update once it finishes, as after any check.",
+      "Check every app for updates and wait for the result (joins a check already running). Never installs.",
     example: "check --refresh",
     params: [
       Param(
@@ -90,7 +90,7 @@ let commands: [Command] = [
   Command(
     name: "set", title: "Change app settings",
     summary:
-      "Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself, so turning it on lets later checks download and replace that app. The window shows which caller changed it, with Undo.",
+      "Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself. The window shows which caller changed it, with Undo.",
     example: "set com.example.App --auto on",
     params: [
       Param(
@@ -267,16 +267,9 @@ func help(_ command: Command? = nil) {
       print(
         "  \(command.name.padding(toLength: 9, withPad: " ", startingAt: 0)) \(command.summary)")
     }
-    print(
-      "  mcp       Serve these commands as MCP tools on stdin and stdout, for Claude, Codex and other agents."
-    )
-    print(
-      "  mcp-manifest  The MCP tool list as a JSON array; with --json, name, version and tools in the usual reply."
-    )
     print("  help      This text; `upkeep <command> --help` for one command with an example.")
     print(
-      "Global options: --json  --caller <name>  --request-id <id>  --timeout <seconds>  --help  --version"
-    )
+      "Global options: --json  --caller <name>  --request-id <id>  --timeout <seconds>  --help")
     print(
       "Exit codes: 0 ok, 1 Upkeep refused or failed, 2 usage, 3 app unavailable, 4 sandbox blocks socket, 5 busy or timeout."
     )
@@ -296,21 +289,21 @@ func help(_ command: Command? = nil) {
   print("Example: upkeep \(command.example)")
 }
 
+/// New --json outputs (--version, mcp-manifest) use the standard `{ok, data}` envelope exactly.
+func printEnvelope(_ data: [String: Any]) {
+  if let bytes = try? JSONSerialization.data(
+    withJSONObject: ["ok": true, "data": data], options: [.sortedKeys, .withoutEscapingSlashes])
+  {
+    print(String(decoding: bytes, as: UTF8.self))
+  }
+}
+
 /// The bare array is the shipped (legacy) catalogue; --json gives the 2026-07-28 one with the name
-/// and version, like every reply.
+/// and version.
 func manifest() {
   let data = try! JSONSerialization.data(withJSONObject: MCPServer.tools, options: [.sortedKeys])
   guard json else { return print(String(decoding: data, as: UTF8.self)) }
-  let modern =
-    (try? JSONSerialization.data(withJSONObject: MCPServer.modernTools, options: [.sortedKeys]))
-    ?? data
-  printJSON(
-    ControlResponse(
-      ok: true,
-      data: [
-        "name": "upkeep", "version": .string(MCPServer.version),
-        "tools": (try? JSONDecoder().decode(JSONValue.self, from: modern)) ?? .array([]),
-      ]))
+  printEnvelope(["name": "upkeep", "version": MCPServer.version, "tools": MCPServer.modernTools])
 }
 
 // MARK: Parse
@@ -342,8 +335,7 @@ guard let first = commandName() else {
   }
   if argv.contains("--version") {
     if json {
-      printJSON(
-        ControlResponse(ok: true, data: ["name": "upkeep", "version": .string(MCPServer.version)]))
+      printEnvelope(["name": "upkeep", "version": MCPServer.version])
     } else {
       print("upkeep \(MCPServer.version)")
     }

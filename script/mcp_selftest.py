@@ -128,7 +128,7 @@ try:
           and old[1]["result"]["serverInfo"]["version"] == version, f"legacy: serverInfo is upkeep {version}")
     check(old[8]["result"]["isError"] is True and old[8]["result"]["structuredContent"]["message"]
           == "Arguments do not match the tool's inputSchema.", "legacy: non-object arguments keep the shipped isError reply")
-    check(all(t.get("title") for t in old[2]["result"]["tools"]), "legacy: every tool has a title")
+    check(all("title" not in t for t in old[2]["result"]["tools"]), "legacy: tools/list gains no keys (titles are 2026-07-28 only)")
     legacy_hints = {t["name"]: t["annotations"] for t in old[2]["result"]["tools"]}
     check(legacy_hints["check"]["destructiveHint"] is False and legacy_hints["check"]["openWorldHint"] is True
           and legacy_hints["configure"]["destructiveHint"] is False and legacy_hints["configure"]["openWorldHint"] is False,
@@ -166,6 +166,7 @@ try:
     check(all(r[i]["result"]["_meta"]["io.modelcontextprotocol/serverInfo"] == {"name": "upkeep", "version": version}
               for i in (1, 2, 3, 7)), f"modern: serverInfo upkeep {version} in result _meta")
     check(r[13].get("error", {}).get("code") == -32602, "modern: non-object arguments are -32602")
+    check(all(t.get("title") for t in r[2]["result"]["tools"]), "modern: every tool has a title")
     modern_hints = {t["name"]: t["annotations"] for t in r[2]["result"]["tools"]}
     check(all(modern_hints[n]["destructiveHint"] is True and modern_hints[n]["openWorldHint"] is True for n in ("check", "configure"))
           and {n: h for n, h in modern_hints.items() if n not in ("check", "configure")}

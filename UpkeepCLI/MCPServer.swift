@@ -122,7 +122,7 @@ final class MCPServer: @unchecked Sendable {
       }
       let readOnly = ["list", "status", "history", "uninstall_preview"].contains(name)
       var tool: [String: Any] = [
-        "name": name, "title": command.title, "description": command.summary,
+        "name": name, "description": command.summary,
         "inputSchema": [
           "type": "object", "properties": properties,
           "required": command.params.filter(\.required).map(\.name), "additionalProperties": false,
@@ -146,14 +146,26 @@ final class MCPServer: @unchecked Sendable {
     }
   }
 
-  /// The 2026-07-28 catalogue: the same tools with truthful hints for check and configure. A finished
-  /// check runs the automatic updates the person turned on, and configure can turn them on, so both
-  /// may replace bundles and reach vendors' servers. Legacy keeps 1.0.3's hints, so hosts already
-  /// running them unattended see no change.
+  /// What the 2026-07-28 catalogue adds for check and configure: a finished check runs the automatic
+  /// updates the person turned on, and configure can turn them on, so both may replace bundles and
+  /// reach vendors' servers.
+  static let sideEffects = [
+    "check":
+      "Apps the person set to update automatically may still update once it finishes, as after any check.",
+    "configure": "Turning auto on lets later checks download and replace that app.",
+  ]
+
+  /// The 2026-07-28 catalogue: the same tools with titles, and truthful hints and descriptions for
+  /// check and configure. The initialize catalogue stays exactly as 1.0.3 served it, so hosts already
+  /// running these tools unattended see no change.
   static var modernTools: [[String: Any]] {
     tools.map { tool in
-      guard ["check", "configure"].contains(tool["name"] as? String) else { return tool }
       var tool = tool
+      let name = tool["name"] as? String ?? ""
+      tool["title"] =
+        commands.first { $0.name == (name == "configure" ? "set" : name) }?.title ?? name
+      guard let effect = sideEffects[name] else { return tool }
+      tool["description"] = (tool["description"] as? String ?? "") + " " + effect
       var notes = tool["annotations"] as? [String: Any] ?? [:]
       notes["destructiveHint"] = true
       notes["openWorldHint"] = true
