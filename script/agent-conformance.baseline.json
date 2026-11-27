@@ -1,5 +1,5 @@
 {
- "captured": "2026-11-27T03:21:25Z",
+ "captured": "2026-11-27T03:23:36Z",
  "catalogue": [
   {
    "annotations": {
@@ -949,7 +949,7 @@
    "stderr": "",
    "stdout": {
     "code": "app_not_running",
-    "message": "Upkeep is not running (nothing at /private/tmp/upkeep-conformance.IqXQte/h/control.sock).",
+    "message": "Upkeep is not running (nothing at /private/tmp/upkeep-conformance.fmlFAw/h/control.sock).",
     "ok": false,
     "version": 1
    },
@@ -1065,7 +1065,7 @@
  },
  "fallback": "2025-11-25",
  "format": 3,
- "harness_sha256": "0936475cadb5e312edf8712881f24c6534d26db1b07a6d5a48493fccadf69830",
+ "harness_sha256": "dd2b30d5f8e34556f543488678412fd899f91f2756902cc8b73e86a5b48d9cc3",
  "legacy": {
   "2025-06-18": {
    "1": {
@@ -1089,7 +1089,7 @@
     "result": {
      "content": [
       {
-       "text": "{\"version\":1,\"ok\":true,\"data\":{\"apps\":[{\"bundleId\":\"com.example.Fixture\",\"path\":\"\\/Applications\\/Fixture.app\",\"installed\":\"1.0\",\"name\":\"Fixture\",\"available\":\"1.1\",\"availability\":\"available\",\"capability\":\"install\"}],\"checking\":false}}",
+       "text": "{\"version\":1,\"data\":{\"checking\":false,\"apps\":[{\"availability\":\"available\",\"installed\":\"1.0\",\"path\":\"\\/Applications\\/Fixture.app\",\"name\":\"Fixture\",\"available\":\"1.1\",\"capability\":\"install\",\"bundleId\":\"com.example.Fixture\"}]},\"ok\":true}",
        "type": "text"
       }
      ],
@@ -1120,7 +1120,7 @@
     "result": {
      "content": [
       {
-       "text": "{\"version\":1,\"ok\":true,\"data\":{\"results\":[{\"state\":\"running\",\"jobId\":\"job-1\",\"status\":\"started\",\"name\":\"Fixture\"}]}}",
+       "text": "{\"version\":1,\"data\":{\"results\":[{\"status\":\"started\",\"state\":\"running\",\"jobId\":\"job-1\",\"name\":\"Fixture\"}]},\"ok\":true}",
        "type": "text"
       }
      ],
@@ -1147,7 +1147,7 @@
     "result": {
      "content": [
       {
-       "text": "{\"message\":\"No app with that bundle id or path.\",\"version\":1,\"ok\":false,\"code\":\"not_found\"}",
+       "text": "{\"code\":\"not_found\",\"version\":1,\"message\":\"No app with that bundle id or path.\",\"ok\":false}",
        "type": "text"
       }
      ],
@@ -1596,7 +1596,7 @@
     "result": {
      "content": [
       {
-       "text": "{\"data\":{\"jobs\":[],\"checking\":false,\"updatesAvailable\":1},\"version\":1,\"ok\":true}",
+       "text": "{\"ok\":true,\"version\":1,\"data\":{\"checking\":false,\"jobs\":[],\"updatesAvailable\":1}}",
        "type": "text"
       }
      ],
@@ -1618,7 +1618,7 @@
     "result": {
      "content": [
       {
-       "text": "{\"version\":1,\"message\":\"Arguments do not match the tool's inputSchema.\",\"code\":\"invalid_arguments\",\"ok\":false}",
+       "text": "{\"message\":\"Arguments do not match the tool's inputSchema.\",\"ok\":false,\"version\":1,\"code\":\"invalid_arguments\"}",
        "type": "text"
       }
      ],
@@ -1670,7 +1670,7 @@
     "result": {
      "content": [
       {
-       "text": "{\"ok\":true,\"version\":1,\"data\":{\"checking\":false,\"apps\":[{\"availability\":\"available\",\"capability\":\"install\",\"name\":\"Fixture\",\"path\":\"\\/Applications\\/Fixture.app\",\"available\":\"1.1\",\"installed\":\"1.0\",\"bundleId\":\"com.example.Fixture\"}]}}",
+       "text": "{\"ok\":true,\"version\":1,\"data\":{\"apps\":[{\"available\":\"1.1\",\"bundleId\":\"com.example.Fixture\",\"installed\":\"1.0\",\"availability\":\"available\",\"path\":\"\\/Applications\\/Fixture.app\",\"capability\":\"install\",\"name\":\"Fixture\"}],\"checking\":false}}",
        "type": "text"
       }
      ],
@@ -1701,7 +1701,7 @@
     "result": {
      "content": [
       {
-       "text": "{\"ok\":true,\"version\":1,\"data\":{\"results\":[{\"status\":\"started\",\"jobId\":\"job-1\",\"state\":\"running\",\"name\":\"Fixture\"}]}}",
+       "text": "{\"ok\":true,\"version\":1,\"data\":{\"results\":[{\"state\":\"running\",\"name\":\"Fixture\",\"status\":\"started\",\"jobId\":\"job-1\"}]}}",
        "type": "text"
       }
      ],
@@ -1728,7 +1728,7 @@
     "result": {
      "content": [
       {
-       "text": "{\"version\":1,\"ok\":false,\"message\":\"No app with that bundle id or path.\",\"code\":\"not_found\"}",
+       "text": "{\"ok\":false,\"version\":1,\"message\":\"No app with that bundle id or path.\",\"code\":\"not_found\"}",
        "type": "text"
       }
      ],
@@ -2177,7 +2177,7 @@
     "result": {
      "content": [
       {
-       "text": "{\"data\":{\"jobs\":[],\"checking\":false,\"updatesAvailable\":1},\"version\":1,\"ok\":true}",
+       "text": "{\"version\":1,\"ok\":true,\"data\":{\"jobs\":[],\"checking\":false,\"updatesAvailable\":1}}",
        "type": "text"
       }
      ],
@@ -2199,7 +2199,7 @@
     "result": {
      "content": [
       {
-       "text": "{\"message\":\"Arguments do not match the tool's inputSchema.\",\"version\":1,\"ok\":false,\"code\":\"invalid_arguments\"}",
+       "text": "{\"ok\":false,\"code\":\"invalid_arguments\",\"version\":1,\"message\":\"Arguments do not match the tool's inputSchema.\"}",
        "type": "text"
       }
      ],
@@ -2231,5 +2231,23 @@
   }
  },
  "main_version": "1",
+ "odd": {
+  "odd-json": {
+   "error": {
+    "code": -32700,
+    "message": "Parse error"
+   },
+   "id": null,
+   "jsonrpc": "2.0"
+  },
+  "odd-rpc": {
+   "error": {
+    "code": -32600,
+    "message": "Invalid request"
+   },
+   "id": "bad-rpc",
+   "jsonrpc": "2.0"
+  }
+ },
  "revision": "52ab22625f25aa44f83330f69c011b8b12641bc6"
 }
