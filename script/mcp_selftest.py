@@ -161,6 +161,11 @@ try:
     version = (subprocess.run([BINARY, "--version"], capture_output=True, text=True, timeout=10).stdout.split() or ["missing"])[-1]
     check(version != "1" and old[0]["result"]["serverInfo"] == {"name": "upkeep", "version": version}
           and old[1]["result"]["serverInfo"]["version"] == version, f"legacy: serverInfo is upkeep {version}")
+    raw = subprocess.run([BINARY, "mcp"], capture_output=True, text=True, timeout=30, env={**os.environ, "UPKEEP_HOME": home},
+                         input=json.dumps(rpc(1, "tools/call", {"name": "history", "arguments": {"limit": "x"}})) + "\n").stdout
+    text = json.loads(raw)["result"]["content"][0]["text"]
+    check(text == json.dumps(json.loads(text), sort_keys=True, separators=(",", ":")).replace("/", "\\/"),
+          "legacy: tool result text is sorted, compact JSON with slashes escaped (stable across runs)")
     check(old[8]["result"]["isError"] is True and old[8]["result"]["structuredContent"]["message"]
           == "Arguments do not match the tool's inputSchema.", "legacy: non-object arguments keep the shipped isError reply")
     check(all("title" not in t for t in old[2]["result"]["tools"]), "legacy: tools/list gains no keys (titles are 2026-07-28 only)")

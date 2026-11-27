@@ -571,8 +571,16 @@ final class MCPServer: @unchecked Sendable {
     return nil
   }
 
+  /// Sorted keys make the text the same on every run (1.0.3's order was random per process, so no
+  /// host can rely on it); slashes stay escaped as before.
+  private static let resultEncoder: JSONEncoder = {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    return encoder
+  }()
+
   private static func toolResult(_ response: ControlResponse) -> [String: Any] {
-    let data = try! JSONEncoder().encode(response)
+    let data = try! resultEncoder.encode(response)
     return [
       "structuredContent": try! JSONSerialization.jsonObject(with: data), "isError": !response.ok,
       "content": [["type": "text", "text": String(decoding: data, as: UTF8.self)]],
