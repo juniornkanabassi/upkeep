@@ -7,13 +7,13 @@
 # Usage: zsh script/agent-conformance.sh <built Upkeep.app/Contents/Helpers/upkeep> [report.json]
 #        zsh script/agent-conformance.sh <helper built from untouched main> --capture-baseline
 #          (records HEAD as the baseline revision; run it on the main checkout itself)
-# DEVELOPMENT_ROOT: folder holding Tools/agent_conformance.py (default: JuniorOS Development).
+# AGENT_DEVELOPMENT_ROOT (or DEVELOPMENT_ROOT): folder holding Tools/agent_conformance.py (default: JuniorOS Development).
 # UPKEEP_APP_SUITE_RESULT: ingest that app-suite result for this revision instead of running the self-test.
 # Exit 0 only when every required rule passes. Scratch is removed on exit.
 set -euo pipefail
 src="${0:A:h:h}"
 helper="${1:?usage: agent-conformance.sh <path to built upkeep helper> [report.json | --capture-baseline]}"
-development="${DEVELOPMENT_ROOT:-$HOME/JuniorOS/02 Projects/Development}"
+development="${AGENT_DEVELOPMENT_ROOT:-${DEVELOPMENT_ROOT:-$HOME/JuniorOS/02 Projects/Development}}"
 scratch=$(mktemp -d /private/tmp/upkeep-conformance.XXXXXX)  # the fake socket path must stay under 104 bytes
 trap 'rm -rf "$scratch"' EXIT
 argv() { python3 -I -c 'import json, sys; print(json.dumps(sys.argv[1:]))' "$@" }

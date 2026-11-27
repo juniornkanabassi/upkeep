@@ -77,6 +77,41 @@ def session(lines, home):
 
 failures = []
 
+# Odd legacy inputs whose replies (or silence) must stay exactly as on main 52ab226; the expected
+# replies live in script/mcp_legacy_baseline.json, captured from a main build with UPKEEP_CAPTURE_LEGACY=1.
+LEGACY_ODD = [
+    "{not json", "[]", '"text"',
+    {"jsonrpc": "1.0", "id": 1, "method": "ping"}, {"id": 2, "method": "ping"}, {"jsonrpc": "2.0", "id": 3},
+    {"jsonrpc": "2.0", "method": "ping"}, {"jsonrpc": "2.0", "method": "notifications/initialized"},
+    {"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": 99}},
+    {"jsonrpc": "2.0", "id": True, "method": "ping"}, {"jsonrpc": "2.0", "id": None, "method": "ping"},
+    {"jsonrpc": "2.0", "id": 1.5, "method": "ping"}, {"jsonrpc": "2.0", "id": "s", "method": "nope"},
+    {"jsonrpc": "2.0", "id": 4, "method": "initialize"},
+    {"jsonrpc": "2.0", "id": 5, "method": "initialize", "params": {"protocolVersion": "2099-01-01"}},
+    {"jsonrpc": "2.0", "id": 6, "method": "tools/call"},
+    {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "update", "arguments": None}},
+    {"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"name": "update", "arguments": "all"}},
+    {"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": "history", "arguments": {"limit": 0}}},
+    {"jsonrpc": "2.0", "id": 10, "method": "resources/read", "params": {"uri": "skill://upkeep/SKILL.md"}},
+    {"jsonrpc": "2.0", "id": 11, "method": "tasks/get", "params": {"taskId": "x"}},
+    {"jsonrpc": "2.0", "id": 12, "method": "tools/list", "params": {"_meta": {"other": 1}}},
+]
+
+
+def raw_session(lines, home):
+    """All lines at once, stdin closed, every stdout line parsed; serverInfo versions blanked."""
+    data = "".join((m if isinstance(m, str) else json.dumps(m)) + "\n" for m in lines)
+    out = subprocess.run([BINARY, "mcp"], input=data, capture_output=True, text=True, timeout=30,
+                         env={**os.environ, "UPKEEP_HOME": home}).stdout
+    replies = [json.loads(line) for line in out.splitlines()]
+    for reply in replies:
+        info = (reply.get("result") or {}).get("serverInfo")
+        if isinstance(info, dict):
+            info["version"] = "<version>"
+        for item in (reply.get("result") or {}).get("content", []):
+            item["text"] = json.loads(item["text"])
+    return sorted(replies, key=lambda r: json.dumps(r.get("id"), sort_keys=True))
+
 
 def check(condition, label):
     print(("PASS " if condition else "FAIL ") + label)
@@ -133,6 +168,14 @@ try:
     check(legacy_hints["check"]["destructiveHint"] is False and legacy_hints["check"]["openWorldHint"] is True
           and legacy_hints["configure"]["destructiveHint"] is False and legacy_hints["configure"]["openWorldHint"] is False,
           "legacy: check and configure keep the 1.0.3 hints")
+    odd = raw_session(LEGACY_ODD, home)
+    expected_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mcp_legacy_baseline.json")
+    if os.environ.get("UPKEEP_CAPTURE_LEGACY") == "1":
+        with open(expected_path, "w") as f:
+            json.dump(odd, f, indent=1, sort_keys=True)
+            f.write("\n")
+    with open(expected_path) as f:
+        check(odd == json.load(f), f"legacy: odd inputs ({len(odd)} replies) identical to main 52ab226")
     if len(sys.argv) > 2:
         baseline = [normalised(json.loads(line)) for line in open(sys.argv[2])]
         # The baseline was recorded with no app running; only reply 8 depends on the socket.
