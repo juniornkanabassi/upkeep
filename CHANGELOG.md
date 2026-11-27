@@ -15,13 +15,13 @@ All notable changes to Upkeep. Versions are `MAJOR.MINOR.PATCH`; every release s
 - MCP: tasks extension, only for clients that declare it. `update` of one app returns a task whose id is its job id; `tasks/cancel` stops it until installing begins, only for the server process that started it. After the MCP server restarts a task can be polled but no longer cancelled (use Stop in Upkeep).
 - MCP: on the 2026-07-28 path every tool has a `title`.
 - CLI: `upkeep --version` prints `upkeep 1.1.0`; with `--json`, `{"ok": true, "data": {"name": "upkeep", "version": "1.1.0"}}`. Works offline.
-- CLI: `upkeep mcp-manifest --json` prints `{"ok": true, "data": {"name", "version", "tools"}}` with the 2026-07-28 tools. The bare `upkeep mcp-manifest`, all existing help text and every other command are byte-identical to 1.0.3.
+- CLI: new `upkeep mcp-catalogue --json` prints `{"ok": true, "data": {"name", "version", "tools"}}` with the 2026-07-28 tools. `upkeep mcp-manifest`, with or without `--json`, still prints the 1.0.3 tool array; all existing help text and every other command are byte-identical to 1.0.3.
 - `script/agent-conformance.sh` runs the shared JuniorOS conformance harness on a built helper against a fake control socket, with a baseline captured from main 52ab226. `script/mcp_selftest.py` covers the new behaviour below.
 
 ### Changed
 
 - MCP: `serverInfo.version` is the app's version (was the constant "1") in both eras. Callers that compared it to "1" must not.
-- MCP: on the 2026-07-28 path (and in `upkeep mcp-manifest --json`), `check` and `configure` say `destructiveHint: true` and `openWorldHint: true`, and their descriptions add why: a finished check runs the automatic updates the person turned on, and `configure` can turn them on. The `initialize` catalogue and the bare `upkeep mcp-manifest` keep the 1.0.3 hints and descriptions, so hosts already running these tools unattended see no change; those legacy hints are a known gap.
+- MCP: on the 2026-07-28 path (and in `upkeep mcp-catalogue`), `check` and `configure` say `destructiveHint: true` and `openWorldHint: true`. The `check` description no longer says it never installs: it says a finished check installs the waiting updates for closed apps set to update automatically. `configure` adds that turning auto on lets later checks replace that app. The `initialize` catalogue and `upkeep mcp-manifest` keep the 1.0.3 hints and descriptions, so hosts already running these tools unattended see no change; those legacy hints are a known gap.
 - MCP: on the 2026-07-28 path, a request with either `_meta` key must carry both (-32602 for every method, never run as legacy); `arguments` that are not an object, null included, are -32602; a bad field is `isError` naming the field and how to fix it. None of these reach the app. The legacy path keeps its shipped answers.
 
 ## [1.0.3] - 2026-11-19

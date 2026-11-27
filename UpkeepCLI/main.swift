@@ -289,7 +289,7 @@ func help(_ command: Command? = nil) {
   print("Example: upkeep \(command.example)")
 }
 
-/// New --json outputs (--version, mcp-manifest) use the standard `{ok, data}` envelope exactly.
+/// New --json outputs (--version, mcp-catalogue) use the standard `{ok, data}` envelope exactly.
 func printEnvelope(_ data: [String: Any]) {
   if let bytes = try? JSONSerialization.data(
     withJSONObject: ["ok": true, "data": data], options: [.sortedKeys, .withoutEscapingSlashes])
@@ -298,12 +298,10 @@ func printEnvelope(_ data: [String: Any]) {
   }
 }
 
-/// The bare array is the shipped (legacy) catalogue; --json gives the 2026-07-28 one with the name
-/// and version.
+/// The shipped (legacy) catalogue as a bare array, with or without --json, exactly as 1.0.3 printed it.
 func manifest() {
   let data = try! JSONSerialization.data(withJSONObject: MCPServer.tools, options: [.sortedKeys])
-  guard json else { return print(String(decoding: data, as: UTF8.self)) }
-  printEnvelope(["name": "upkeep", "version": MCPServer.version, "tools": MCPServer.modernTools])
+  print(String(decoding: data, as: UTF8.self))
 }
 
 // MARK: Parse
@@ -354,6 +352,11 @@ if first == "mcp" {
 }
 if first == "mcp-manifest" {
   manifest()
+  exit(0)
+}
+// New in 1.1.0: the 2026-07-28 catalogue with the name and version, always in the envelope.
+if first == "mcp-catalogue" {
+  printEnvelope(["name": "upkeep", "version": MCPServer.version, "tools": MCPServer.modernTools])
   exit(0)
 }
 // sudo's askpass hook (hidden, not an MCP tool): prints the password Upkeep asked for, with

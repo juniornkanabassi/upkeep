@@ -146,13 +146,14 @@ final class MCPServer: @unchecked Sendable {
     }
   }
 
-  /// What the 2026-07-28 catalogue adds for check and configure: a finished check runs the automatic
-  /// updates the person turned on, and configure can turn them on, so both may replace bundles and
-  /// reach vendors' servers.
-  static let sideEffects = [
+  /// The 2026-07-28 descriptions for check and configure: a finished check runs the automatic updates
+  /// the person turned on, and configure can turn them on, so both may replace bundles and reach
+  /// vendors' servers. Check's 1.0.3 summary says it never installs, so it is replaced, not extended.
+  static let modernDescriptions = [
     "check":
-      "Apps the person set to update automatically may still update once it finishes, as after any check.",
-    "configure": "Turning auto on lets later checks download and replace that app.",
+      "Check every app for updates and wait for the result (joins a check already running). When the check finishes, Upkeep installs the waiting updates for closed apps the person set to update automatically, so it can download and replace those apps.",
+    "configure": (commands.first { $0.name == "set" }?.summary ?? "")
+      + " Turning auto on lets later checks download and replace that app.",
   ]
 
   /// The 2026-07-28 catalogue: the same tools with titles, and truthful hints and descriptions for
@@ -164,8 +165,8 @@ final class MCPServer: @unchecked Sendable {
       let name = tool["name"] as? String ?? ""
       tool["title"] =
         commands.first { $0.name == (name == "configure" ? "set" : name) }?.title ?? name
-      guard let effect = sideEffects[name] else { return tool }
-      tool["description"] = (tool["description"] as? String ?? "") + " " + effect
+      guard let description = modernDescriptions[name] else { return tool }
+      tool["description"] = description
       var notes = tool["annotations"] as? [String: Any] ?? [:]
       notes["destructiveHint"] = true
       notes["openWorldHint"] = true

@@ -220,6 +220,20 @@ try:
           and {n: h for n, h in modern_hints.items() if n not in ("check", "configure")}
           == {n: h for n, h in legacy_hints.items() if n not in ("check", "configure")},
           "modern: check and configure are destructive and open-world; other hints as legacy")
+    modern_text = {t["name"]: t["description"] for t in r[2]["result"]["tools"]}
+    check(all("never installs" not in d.lower() for d in modern_text.values())
+          and "installs the waiting updates for closed apps the person set to update automatically" in modern_text["check"],
+          "modern: check discloses that a finished check runs automatic updates and never says 'Never installs'")
+    def cli(*args):
+        return subprocess.run([BINARY, *args], capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL,
+                              env={**os.environ, "UPKEEP_HOME": home})
+    bare, flagged, catalogue = cli("mcp-manifest"), cli("mcp-manifest", "--json"), cli("mcp-catalogue", "--json")
+    check(bare.returncode == flagged.returncode == 0 and flagged.stdout == bare.stdout
+          and json.loads(flagged.stdout) == old[2]["result"]["tools"],
+          "cli: mcp-manifest --json keeps main's bare legacy tool array, byte-identical to mcp-manifest")
+    check(catalogue.returncode == 0 and json.loads(catalogue.stdout)
+          == {"ok": True, "data": {"name": "upkeep", "version": version, "tools": r[2]["result"]["tools"]}},
+          "cli: mcp-catalogue --json is the envelope with the 2026-07-28 tools")
     before = len(seen)
     caps_only = {"io.modelcontextprotocol/clientCapabilities": {}}
     strict = session([

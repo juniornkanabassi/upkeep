@@ -921,6 +921,430 @@
    ],
    "stdout_raw": "[{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"List the apps Upkeep found, with installed and available versions, capability (install, vendorTool, handOff, unsupported) and any running job id. Read-only.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"fields\":{\"enum\":[\"compact\",\"full\"],\"type\":\"string\"},\"kind\":{\"description\":\"Item kind.\",\"enum\":[\"app\",\"driver\",\"all\"],\"type\":\"string\"},\"updatesOnly\":{\"description\":\"Only apps with an update waiting.\",\"type\":\"boolean\"}},\"required\":[],\"type\":\"object\"},\"name\":\"list\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":true,\"readOnlyHint\":false},\"description\":\"Check every app for updates and wait for the result (joins a check already running). Never installs.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"refresh\":{\"description\":\"Skip cached App Store and Homebrew answers.\",\"type\":\"boolean\"},\"wait\":{\"description\":\"Seconds to wait for it, 0 to 50; default 45.\",\"maximum\":50,\"minimum\":0,\"type\":\"integer\"}},\"required\":[],\"type\":\"object\"},\"name\":\"check\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"annotations\":{\"destructiveHint\":true,\"idempotentHint\":true,\"openWorldHint\":true,\"readOnlyHint\":false},\"description\":\"Update one app (bundle id or path) or all. Returns a job id per app; a target already updating returns its job as inProgress, and jobs sharing a tool wait their turn. Apps that update elsewhere come back as handOff with the label unless --allow-handoff is given; Update All never hands off. A running app is only quit after the user confirms in Upkeep; otherwise the job ends as needsQuit.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"allow-handoff\":{\"description\":\"Open the app's own updater (App Store, Creative Cloud, Terminal) for one hand-off app.\",\"type\":\"boolean\"},\"target\":{\"description\":\"Bundle id, app path, or all.\",\"type\":\"string\"}},\"required\":[\"target\"],\"type\":\"object\"},\"name\":\"update\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Without a job id: whether a check is running, how many updates wait, and recent jobs. With one: that job's state (waiting, running, updated, noChange, failed, needsQuit, needsPermission).\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"jobId\":{\"description\":\"Job id from `upkeep update`.\",\"type\":\"string\"},\"wait\":{\"description\":\"Wait up to 50 seconds for a job or check.\",\"maximum\":50,\"minimum\":0,\"type\":\"integer\"}},\"required\":[],\"type\":\"object\"},\"name\":\"status\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Recorded update outcomes, newest first. Read-only.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"1 to 500; default 20.\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"}},\"required\":[],\"type\":\"object\"},\"name\":\"history\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":false},\"description\":\"Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself. The window shows which caller changed it, with Undo.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"autoUpdate\":{\"description\":\"Update this app automatically when it is closed.\",\"type\":\"boolean\"},\"ignored\":{\"description\":\"Ignore updates for this app.\",\"type\":\"boolean\"},\"target\":{\"description\":\"Bundle id or absolute app path.\",\"type\":\"string\"}},\"required\":[\"target\"],\"type\":\"object\"},\"name\":\"configure\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Preview removal of one app and exact leftovers. Personal data is unselected unless with-data is true. Returns a caller-bound, single-use token valid for 10 minutes. Never deletes.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"target\":{\"description\":\"Bundle id or absolute app path.\",\"type\":\"string\"},\"with_data\":{\"description\":\"Include personal data in the removal plan.\",\"type\":\"boolean\"}},\"required\":[\"target\"],\"type\":\"object\"},\"name\":\"uninstall_preview\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"_meta\":{\"anthropic\\/requiresUserInteraction\":true},\"annotations\":{\"destructiveHint\":true,\"idempotentHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"description\":\"Move exactly the previewed selection to the Bin. The user MUST confirm the exact plan before this tool is called. May display one macOS administrator prompt. Tokens expire after 10 minutes and cannot be reused.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"token\":{\"description\":\"Single-use token from uninstall_preview.\",\"type\":\"string\"}},\"required\":[\"token\"],\"type\":\"object\"},\"name\":\"uninstall_confirm\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}}]\n"
   },
+  "manifest-json": {
+   "exit": 0,
+   "stderr": "",
+   "stdout": [
+    {
+     "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+     },
+     "description": "List the apps Upkeep found, with installed and available versions, capability (install, vendorTool, handOff, unsupported) and any running job id. Read-only.",
+     "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+       "fields": {
+        "enum": [
+         "compact",
+         "full"
+        ],
+        "type": "string"
+       },
+       "kind": {
+        "description": "Item kind.",
+        "enum": [
+         "app",
+         "driver",
+         "all"
+        ],
+        "type": "string"
+       },
+       "updatesOnly": {
+        "description": "Only apps with an update waiting.",
+        "type": "boolean"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "name": "list",
+     "outputSchema": {
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "data": {
+        "type": "object"
+       },
+       "message": {
+        "type": "string"
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "ok",
+       "version"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+     },
+     "description": "Check every app for updates and wait for the result (joins a check already running). Never installs.",
+     "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+       "refresh": {
+        "description": "Skip cached App Store and Homebrew answers.",
+        "type": "boolean"
+       },
+       "wait": {
+        "description": "Seconds to wait for it, 0 to 50; default 45.",
+        "maximum": 50,
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "name": "check",
+     "outputSchema": {
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "data": {
+        "type": "object"
+       },
+       "message": {
+        "type": "string"
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "ok",
+       "version"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+     },
+     "description": "Update one app (bundle id or path) or all. Returns a job id per app; a target already updating returns its job as inProgress, and jobs sharing a tool wait their turn. Apps that update elsewhere come back as handOff with the label unless --allow-handoff is given; Update All never hands off. A running app is only quit after the user confirms in Upkeep; otherwise the job ends as needsQuit.",
+     "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+       "allow-handoff": {
+        "description": "Open the app's own updater (App Store, Creative Cloud, Terminal) for one hand-off app.",
+        "type": "boolean"
+       },
+       "target": {
+        "description": "Bundle id, app path, or all.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "target"
+      ],
+      "type": "object"
+     },
+     "name": "update",
+     "outputSchema": {
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "data": {
+        "type": "object"
+       },
+       "message": {
+        "type": "string"
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "ok",
+       "version"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+     },
+     "description": "Without a job id: whether a check is running, how many updates wait, and recent jobs. With one: that job's state (waiting, running, updated, noChange, failed, needsQuit, needsPermission).",
+     "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+       "jobId": {
+        "description": "Job id from `upkeep update`.",
+        "type": "string"
+       },
+       "wait": {
+        "description": "Wait up to 50 seconds for a job or check.",
+        "maximum": 50,
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "name": "status",
+     "outputSchema": {
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "data": {
+        "type": "object"
+       },
+       "message": {
+        "type": "string"
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "ok",
+       "version"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+     },
+     "description": "Recorded update outcomes, newest first. Read-only.",
+     "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+       "limit": {
+        "description": "1 to 500; default 20.",
+        "maximum": 500,
+        "minimum": 1,
+        "type": "integer"
+       }
+      },
+      "required": [],
+      "type": "object"
+     },
+     "name": "history",
+     "outputSchema": {
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "data": {
+        "type": "object"
+       },
+       "message": {
+        "type": "string"
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "ok",
+       "version"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+     },
+     "description": "Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself. The window shows which caller changed it, with Undo.",
+     "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+       "autoUpdate": {
+        "description": "Update this app automatically when it is closed.",
+        "type": "boolean"
+       },
+       "ignored": {
+        "description": "Ignore updates for this app.",
+        "type": "boolean"
+       },
+       "target": {
+        "description": "Bundle id or absolute app path.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "target"
+      ],
+      "type": "object"
+     },
+     "name": "configure",
+     "outputSchema": {
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "data": {
+        "type": "object"
+       },
+       "message": {
+        "type": "string"
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "ok",
+       "version"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+     },
+     "description": "Preview removal of one app and exact leftovers. Personal data is unselected unless with-data is true. Returns a caller-bound, single-use token valid for 10 minutes. Never deletes.",
+     "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+       "target": {
+        "description": "Bundle id or absolute app path.",
+        "type": "string"
+       },
+       "with_data": {
+        "description": "Include personal data in the removal plan.",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "target"
+      ],
+      "type": "object"
+     },
+     "name": "uninstall_preview",
+     "outputSchema": {
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "data": {
+        "type": "object"
+       },
+       "message": {
+        "type": "string"
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "ok",
+       "version"
+      ],
+      "type": "object"
+     }
+    },
+    {
+     "_meta": {
+      "anthropic/requiresUserInteraction": true
+     },
+     "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+     },
+     "description": "Move exactly the previewed selection to the Bin. The user MUST confirm the exact plan before this tool is called. May display one macOS administrator prompt. Tokens expire after 10 minutes and cannot be reused.",
+     "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+       "token": {
+        "description": "Single-use token from uninstall_preview.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "token"
+      ],
+      "type": "object"
+     },
+     "name": "uninstall_confirm",
+     "outputSchema": {
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "data": {
+        "type": "object"
+       },
+       "message": {
+        "type": "string"
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "ok",
+       "version"
+      ],
+      "type": "object"
+     }
+    }
+   ],
+   "stdout_raw": "[{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"List the apps Upkeep found, with installed and available versions, capability (install, vendorTool, handOff, unsupported) and any running job id. Read-only.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"fields\":{\"enum\":[\"compact\",\"full\"],\"type\":\"string\"},\"kind\":{\"description\":\"Item kind.\",\"enum\":[\"app\",\"driver\",\"all\"],\"type\":\"string\"},\"updatesOnly\":{\"description\":\"Only apps with an update waiting.\",\"type\":\"boolean\"}},\"required\":[],\"type\":\"object\"},\"name\":\"list\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":true,\"readOnlyHint\":false},\"description\":\"Check every app for updates and wait for the result (joins a check already running). Never installs.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"refresh\":{\"description\":\"Skip cached App Store and Homebrew answers.\",\"type\":\"boolean\"},\"wait\":{\"description\":\"Seconds to wait for it, 0 to 50; default 45.\",\"maximum\":50,\"minimum\":0,\"type\":\"integer\"}},\"required\":[],\"type\":\"object\"},\"name\":\"check\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"annotations\":{\"destructiveHint\":true,\"idempotentHint\":true,\"openWorldHint\":true,\"readOnlyHint\":false},\"description\":\"Update one app (bundle id or path) or all. Returns a job id per app; a target already updating returns its job as inProgress, and jobs sharing a tool wait their turn. Apps that update elsewhere come back as handOff with the label unless --allow-handoff is given; Update All never hands off. A running app is only quit after the user confirms in Upkeep; otherwise the job ends as needsQuit.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"allow-handoff\":{\"description\":\"Open the app's own updater (App Store, Creative Cloud, Terminal) for one hand-off app.\",\"type\":\"boolean\"},\"target\":{\"description\":\"Bundle id, app path, or all.\",\"type\":\"string\"}},\"required\":[\"target\"],\"type\":\"object\"},\"name\":\"update\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Without a job id: whether a check is running, how many updates wait, and recent jobs. With one: that job's state (waiting, running, updated, noChange, failed, needsQuit, needsPermission).\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"jobId\":{\"description\":\"Job id from `upkeep update`.\",\"type\":\"string\"},\"wait\":{\"description\":\"Wait up to 50 seconds for a job or check.\",\"maximum\":50,\"minimum\":0,\"type\":\"integer\"}},\"required\":[],\"type\":\"object\"},\"name\":\"status\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Recorded update outcomes, newest first. Read-only.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"1 to 500; default 20.\",\"maximum\":500,\"minimum\":1,\"type\":\"integer\"}},\"required\":[],\"type\":\"object\"},\"name\":\"history\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":false},\"description\":\"Change an app's settings. Ignore applies to all copies of its bundle id and turns automatic updates off. Auto (off by default) updates this copy after each check while it is closed, only for apps Upkeep installs itself. The window shows which caller changed it, with Undo.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"autoUpdate\":{\"description\":\"Update this app automatically when it is closed.\",\"type\":\"boolean\"},\"ignored\":{\"description\":\"Ignore updates for this app.\",\"type\":\"boolean\"},\"target\":{\"description\":\"Bundle id or absolute app path.\",\"type\":\"string\"}},\"required\":[\"target\"],\"type\":\"object\"},\"name\":\"configure\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Preview removal of one app and exact leftovers. Personal data is unselected unless with-data is true. Returns a caller-bound, single-use token valid for 10 minutes. Never deletes.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"target\":{\"description\":\"Bundle id or absolute app path.\",\"type\":\"string\"},\"with_data\":{\"description\":\"Include personal data in the removal plan.\",\"type\":\"boolean\"}},\"required\":[\"target\"],\"type\":\"object\"},\"name\":\"uninstall_preview\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}},{\"_meta\":{\"anthropic\\/requiresUserInteraction\":true},\"annotations\":{\"destructiveHint\":true,\"idempotentHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"description\":\"Move exactly the previewed selection to the Bin. The user MUST confirm the exact plan before this tool is called. May display one macOS administrator prompt. Tokens expire after 10 minutes and cannot be reused.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"token\":{\"description\":\"Single-use token from uninstall_preview.\",\"type\":\"string\"}},\"required\":[\"token\"],\"type\":\"object\"},\"name\":\"uninstall_confirm\",\"outputSchema\":{\"properties\":{\"code\":{\"type\":\"string\"},\"data\":{\"type\":\"object\"},\"message\":{\"type\":\"string\"},\"ok\":{\"type\":\"boolean\"},\"version\":{\"type\":\"integer\"}},\"required\":[\"ok\",\"version\"],\"type\":\"object\"}}]\n"
+  },
   "missing-target": {
    "exit": 2,
    "stderr": "",

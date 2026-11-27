@@ -132,7 +132,7 @@ args = ["mcp"]
 tool_timeout_sec = 180
 ```
 
-The tools (`list`, `check`, `update`, `status`, `history`, `configure`, `uninstall_preview`, `uninstall_confirm`) come from `upkeep mcp-manifest`, so they always match the command. `upkeep mcp-manifest` prints the tool array as `initialize` clients see it; with `--json` it prints `{"ok": true, "data": {name, version, tools}}` with the 2026-07-28 tools. Both work offline.
+The tools (`list`, `check`, `update`, `status`, `history`, `configure`, `uninstall_preview`, `uninstall_confirm`) come from `upkeep mcp-manifest`, so they always match the command. `upkeep mcp-manifest` prints the tool array as `initialize` clients see it (also with `--json`, as in 1.0.3). `upkeep mcp-catalogue --json` prints `{"ok": true, "data": {name, version, tools}}` with the 2026-07-28 tools. Both work offline.
 
 ## Apps from the Homebrew catalogue
 
