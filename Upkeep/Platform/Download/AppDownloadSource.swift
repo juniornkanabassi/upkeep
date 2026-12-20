@@ -89,7 +89,7 @@ enum AppDownloadError: LocalizedError {
       "The downloaded app does not match the installed app’s signing identity."
     case .versionMismatch: "The downloaded app is not the expected newer version."
     case .incompatibleSystem: "The downloaded app does not support this Mac or macOS version."
-    case .applicationStillRunning: "Quit the app, then try updating again."
+    case .applicationStillRunning: "The app ignored the request to quit. Quit it yourself, then try updating again."
     case .replacementFailed(let message): message
     case .toolFailed(let message): "Could not prepare the update: \(message)"
     }

@@ -378,14 +378,16 @@ final class ControlService {
       data: [
         "entries": .array(
           entries.map { entry in
-            .object(
+            let name = URL(fileURLWithPath: entry.appPath).deletingPathExtension()
+              .lastPathComponent
+            return .object(
               Self.compact(
                 [
-                  "date": .string(formatter.string(from: entry.date)),
-                  "name": .string(
-                    URL(fileURLWithPath: entry.appPath).deletingPathExtension().lastPathComponent),
+                  "date": .string(formatter.string(from: entry.date)), "name": .string(name),
                   "path": .string(entry.appPath), "bundleId": .string(entry.bundleIdentifier),
-                ].merging(Self.report(entry.outcome, handOff: entry.handOff, label: nil)) { $1 }))
+                ].merging(
+                  Self.report(entry.outcome, handOff: entry.handOff, label: nil, name: name)
+                ) { $1 }))
           })
       ])
   }
@@ -402,24 +404,26 @@ final class ControlService {
   private func describeJob(_ id: String) -> JSONValue? {
     guard let job = dependencies.updating.job(withID: id) else { return nil }
     let app = dependencies.apps().first { $0.identifier == job.appURL }
+    let name = app?.name ?? job.appURL.deletingPathExtension().lastPathComponent
     var object: [String: JSONValue] = [
-      "jobId": .string(id), "path": .string(job.appURL.path),
-      "name": .string(app?.name ?? job.appURL.deletingPathExtension().lastPathComponent),
+      "jobId": .string(id), "path": .string(job.appURL.path), "name": .string(name),
       "caller": JSONValue(callers[id]),
     ]
     if let state = job.state {
       object["state"] = Self.state(state)
     } else if let record = job.record {
-      object.merge(Self.result(record, label: app.map(Self.label))) { $1 }
+      object.merge(Self.result(record, label: app.map(Self.label), name: name)) { $1 }
     }
     return .object(Self.compact(object))
   }
 
   /// A recorded outcome decides. Without one nothing changed: a declined or unanswered quit
   /// prompt is needsQuit, a cancel is cancelled.
-  private static func result(_ record: UpdateJobRecord, label: String?) -> [String: JSONValue] {
+  private static func result(_ record: UpdateJobRecord, label: String?, name: String)
+    -> [String: JSONValue]
+  {
     if let outcome = record.outcome {
-      return Self.report(outcome, handOff: record.handOff, label: label)
+      return Self.report(outcome, handOff: record.handOff, label: label, name: name)
     }
     if record.quitDeclined {
       return [
@@ -503,10 +507,10 @@ final class ControlService {
   /// One reading of an outcome for both `status` and `history`. handedOff only when something
   /// actually opened; otherwise where to go and why, suggesting --allow-handoff only when it
   /// would open that place. Records without a note (before 0.7.0) claim nothing opened.
-  static func report(_ outcome: UpdateOutcome, handOff note: HandOffNote?, label: String?)
-    -> [String: JSONValue]
-  {
-    guard outcome == .handedOff else { return Self.outcome(outcome, label: label) }
+  static func report(
+    _ outcome: UpdateOutcome, handOff note: HandOffNote?, label: String?, name: String? = nil
+  ) -> [String: JSONValue] {
+    guard outcome == .handedOff else { return Self.outcome(outcome, label: label, name: name) }
     guard let note else {
       return [
         "state": "handOff", "label": JSONValue(label),
@@ -524,7 +528,9 @@ final class ControlService {
     ]
   }
 
-  private static func outcome(_ outcome: UpdateOutcome, label: String?) -> [String: JSONValue] {
+  private static func outcome(_ outcome: UpdateOutcome, label: String?, name: String?)
+    -> [String: JSONValue]
+  {
     switch outcome {
     case .updated(let from, let to): ["state": "updated", "from": .string(from), "to": .string(to)]
     case .noChange(let reason): ["state": "noChange", "message": JSONValue(reason)]
@@ -536,7 +542,9 @@ final class ControlService {
     case .needsQuit:
       [
         "state": "needsQuit",
-        "message": JSONValue(UpdateOutcomeError(outcome: outcome)?.errorDescription),
+        "message": .string(
+          "\(name ?? "The app") ignored the request to quit, so it was not updated. Quit it yourself (a menu bar app from its own menu), then try again."
+        ),
       ]
     case .failed(let reason, let logPath):
       ["state": "failed", "message": .string(reason), "log": JSONValue(logPath)]

@@ -4,6 +4,16 @@ All notable changes to Upkeep. Versions are `MAJOR.MINOR.PATCH`; every release s
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-20
+
+α. Fixes the quit prompt freezing Upkeep. Tool names, commands, flags, JSON fields and exit codes are unchanged.
+
+### Fixed
+
+- The "Quit <App> to install its update?" prompt was `NSAlert.runModal()`, which stopped every other main-actor job until answered: the CLI and MCP timed out, other jobs queued behind it, and an app quit by other means left the prompt up and the job stuck. It is now a non-activating panel that waits without blocking, is key at once (first click counts with Upkeep in the background or over Screen Sharing), and closes when its job stops.
+- While the prompt is up, Upkeep watches the app; if it quits by other means the prompt closes and the update carries on as if confirmed. No answer in 5 minutes still ends as needsQuit, and Upkeep still never force-quits.
+- An app that ignores the quit request (menu bar apps such as SoundSource) is now reported by name in `status`, `history`, the window and History: "<App> ignored the request to quit".
+
 ## [1.1.2] - 2026-11-27
 
 α. Corrects misleading agent guidance about checks. Tool names, commands, flags, JSON fields and exit codes are unchanged.

@@ -167,7 +167,7 @@ struct UpdateOutcomeError: LocalizedError, Sendable {
   var errorDescription: String? {
     switch outcome {
     case .failed(let reason, _): reason
-    case .needsQuit: "The app did not quit, so it was not updated. Save your work and try again."
+    case .needsQuit: "The app ignored the request to quit, so it was not updated. Quit it yourself (a menu bar app from its own menu), then try again."
     case .needsPermission(let kind) where kind == "administrator":
       "This update needs administrator rights: the app belongs to another account, or Homebrew needs your password (Upkeep copies the brew command for you)."
     case .needsPermission:

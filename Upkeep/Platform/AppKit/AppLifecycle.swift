@@ -2,6 +2,7 @@
 // Extracted from DownloadUpdateOperation so every installer Upkeep drives shares one quit path.
 
 import AppKit
+import SwiftUI
 
 /// Quits the app at an exact URL before an install and reopens it afterwards if it was
 /// running. Quit is a polite request: the app keeps its save prompts, and Upkeep never
@@ -13,7 +14,8 @@ struct AppLifecycle: Sendable {
   }
 
   var runningApps: @MainActor @Sendable (URL) -> [RunningApp]
-  var confirmQuit: @MainActor @Sendable (_ appName: String) -> Bool
+  /// Asks the person; must return false promptly when its task is cancelled.
+  var confirmQuit: @MainActor @Sendable (_ appName: String) async -> Bool
   var reopen: @MainActor @Sendable (URL) -> Void
   var timeout: Duration = .seconds(20)
   /// Checked right before quitting or installing; false stops the job with nothing changed.
@@ -23,6 +25,9 @@ struct AppLifecycle: Sendable {
     _ = try await NSWorkspace.shared.openApplication(
       at: url, configuration: NSWorkspace.OpenConfiguration())
   }
+  /// Nobody answering (a job started from the CLI while away) counts as Cancel, so the job
+  /// ends as needsQuit instead of holding its tool lock for ever.
+  var confirmTimeout: Duration = .seconds(300)
 
   static let live = AppLifecycle(
     runningApps: { url in
@@ -32,22 +37,38 @@ struct AppLifecycle: Sendable {
           RunningApp(terminate: { _ = app.terminate() }, isTerminated: { app.isTerminated })
         }
     },
-    confirmQuit: { name in
-      let alert = NSAlert()
-      alert.messageText = "Quit \(name) to install its update?"
-      alert.informativeText = "Save your work first. The app will reopen after the update."
-      alert.addButton(withTitle: "Quit and Update")
-      alert.addButton(withTitle: "Cancel")
-      // Nobody answering (a job started from the CLI while away) counts as Cancel, so the job
-      // ends as needsQuit instead of holding its tool lock for ever.
-      let timeout = Timer(timeInterval: 300, repeats: false) { _ in
-        MainActor.assumeIsolated { NSApp.abortModal() }
-      }
-      RunLoop.main.add(timeout, forMode: .modalPanel)
-      defer { timeout.invalidate() }
-      return alert.runModal() == .alertFirstButtonReturn
-    },
+    confirmQuit: { await QuitPrompt.ask($0) },
     reopen: { MacApplicationWorkspace.shared.openApplication(at: $0) })
+
+  /// Asks without blocking the main actor, which also serves the CLI. The app quitting by
+  /// other means counts as yes (the prompt closes); no answer in `confirmTimeout` as no.
+  @MainActor
+  func confirm(_ running: [RunningApp], name: String) async -> Bool {
+    let ask = confirmQuit
+    let limit = confirmTimeout
+    return await withTaskGroup(of: Bool?.self, returning: Bool.self) { group in
+      group.addTask { await ask(name) }
+      group.addTask {
+        while await !MainActor.run(body: { running.allSatisfy { $0.isTerminated() } }) {
+          do { try await Task.sleep(for: .milliseconds(200)) } catch { return nil }
+        }
+        return true
+      }
+      group.addTask {
+        do { try await Task.sleep(for: limit) } catch { return nil }
+        return false
+      }
+      var result = false
+      for await answer in group {
+        if let answer {
+          result = answer
+          break
+        }
+      }
+      group.cancelAll()
+      return result
+    }
+  }
 
   @MainActor
   func withApplicationClosed(
@@ -56,7 +77,9 @@ struct AppLifecycle: Sendable {
     try Task.checkCancellation()
     guard mayProceed() else { throw CancellationError() }
     let running = runningApps(url)
-    if !running.isEmpty, !confirmQuit(name) { throw CancellationError() }
+    if !running.isEmpty {
+      guard await confirm(running, name: name), mayProceed() else { throw CancellationError() }
+    }
     try await ApplicationQuitLifecycle.run(
       terminate: { running.forEach { $0.terminate() } },
       isTerminated: { running.allSatisfy { $0.isTerminated() } },
@@ -87,7 +110,7 @@ extension AppLifecycle {
     guard mayProceed() else { throw CancellationError() }
     let running = runningApps(url)
     guard !running.isEmpty else { return false }
-    guard confirmQuit(name) else { throw CancellationError() }
+    guard await confirm(running, name: name), mayProceed() else { throw CancellationError() }
     running.forEach { $0.terminate() }
     let deadline = ContinuousClock.now + timeout
     while !running.allSatisfy({ $0.isTerminated() }) {
@@ -124,5 +147,76 @@ enum ApplicationQuitLifecycle {
     guard terminated else { throw AppDownloadError.applicationStillRunning }
     try Task.checkCancellation()
     try await install()
+  }
+}
+
+/// The quit prompt as an ordinary panel rather than `runModal`, which would stop every other
+/// main-actor job (the CLI included) until answered. The panel is non-activating so it is key
+/// at once and takes the first click even while Upkeep runs in the background. Cancelling the
+/// asking task closes it and answers no.
+@MainActor
+final class QuitPrompt {
+  private var panel: NSPanel?
+  private var continuation: CheckedContinuation<Bool, Never>?
+
+  static func ask(_ name: String) async -> Bool {
+    let prompt = QuitPrompt()
+    return await withTaskCancellationHandler {
+      await withCheckedContinuation { prompt.show(name, $0) }
+    } onCancel: {
+      Task { @MainActor in prompt.answer(false) }
+    }
+  }
+
+  private func show(_ name: String, _ continuation: CheckedContinuation<Bool, Never>) {
+    self.continuation = continuation
+    let panel = NSPanel(
+      contentRect: .zero, styleMask: [.titled, .nonactivatingPanel], backing: .buffered,
+      defer: false)
+    panel.title = "Upkeep"
+    panel.level = .floating
+    panel.hidesOnDeactivate = false
+    panel.isReleasedWhenClosed = false
+    let content = NSHostingView(
+      rootView: QuitPromptView(name: name) { [weak self] in self?.answer($0) })
+    panel.contentView = content
+    panel.setContentSize(content.fittingSize)
+    panel.center()
+    self.panel = panel
+    // A hidden app (started with open -j) shows no windows at all.
+    if NSApp.isHidden { NSApp.unhideWithoutActivation() }
+    panel.makeKeyAndOrderFront(nil)
+    panel.orderFrontRegardless()
+  }
+
+  private func answer(_ yes: Bool) {
+    panel?.close()
+    panel = nil
+    continuation?.resume(returning: yes)
+    continuation = nil
+  }
+}
+
+private struct QuitPromptView: View {
+  let name: String
+  let answer: (Bool) -> Void
+
+  var body: some View {
+    HStack(alignment: .top, spacing: 16) {
+      Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 48, height: 48)
+      VStack(alignment: .leading, spacing: 8) {
+        Text("Quit \(name) to install its update?").font(.headline)
+        Text("Save your work first. The app will reopen after the update.")
+          .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        HStack {
+          Spacer()
+          Button("Cancel") { answer(false) }.keyboardShortcut(.cancelAction)
+          Button("Quit and Update") { answer(true) }.keyboardShortcut(.defaultAction)
+        }
+        .padding(.top, 8)
+      }
+    }
+    .padding(20)
+    .frame(width: 400)
   }
 }

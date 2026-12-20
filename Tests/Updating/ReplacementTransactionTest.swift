@@ -1,5 +1,6 @@
 // Copyright © 2026 Junior Nkana Bassi. Licensed under GPL-3.0; see LICENSE.md.
 
+import AppKit
 import Synchronization
 import XCTest
 
@@ -195,6 +196,82 @@ final class ReplacementTransactionTest: XCTestCase {
       try await declined.withApplicationClosed(at: app, name: "Fixture") { XCTFail("No install") }
       XCTFail("Expected cancellation")
     } catch is CancellationError {}
+  }
+
+  /// The app quitting by other means while the prompt is up closes the prompt and the update
+  /// carries on as if confirmed. The prompt here never answers, as on an unattended Mac.
+  @MainActor
+  func testAppQuitElsewhereClosesThePromptAndInstalls() async throws {
+    let root = try disposableDirectory()
+    let app = try FixtureApp.make(in: root, version: "1.0")
+    let quitElsewhere = Mutex(false)
+    let promptClosed = Mutex(false)
+    let installed = Mutex(false)
+    let reopened = Mutex(0)
+    let lifecycle = AppLifecycle(
+      runningApps: { _ in [.init(terminate: {}, isTerminated: { quitElsewhere.withLock { $0 } })] },
+      confirmQuit: { _ in
+        try? await Task.sleep(for: .seconds(60))
+        promptClosed.withLock { $0 = Task.isCancelled }
+        return false
+      },
+      reopen: { _ in reopened.withLock { $0 += 1 } })
+    Task {
+      try? await Task.sleep(for: .milliseconds(300))
+      quitElsewhere.withLock { $0 = true }
+    }
+    let start = ContinuousClock.now
+    try await lifecycle.withApplicationClosed(at: app, name: "Fixture") {
+      installed.withLock { $0 = true }
+    }
+    XCTAssertLessThan(ContinuousClock.now - start, .seconds(10))
+    XCTAssertTrue(promptClosed.withLock { $0 }, "The prompt is closed, not left on screen")
+    XCTAssertTrue(installed.withLock { $0 })
+    XCTAssertEqual(reopened.withLock { $0 }, 1, "Reopened as after a confirmed quit")
+  }
+
+  /// Nobody answering within the limit is a decline (reported as needsQuit): the prompt is
+  /// closed and the app is never asked to quit.
+  @MainActor
+  func testUnansweredPromptTimesOutWithoutQuitting() async throws {
+    let root = try disposableDirectory()
+    let app = try FixtureApp.make(in: root, version: "1.0")
+    let promptClosed = Mutex(false)
+    var lifecycle = AppLifecycle(
+      runningApps: { _ in
+        [.init(terminate: { XCTFail("Unanswered must not terminate") }, isTerminated: { false })]
+      },
+      confirmQuit: { _ in
+        try? await Task.sleep(for: .seconds(60))
+        promptClosed.withLock { $0 = Task.isCancelled }
+        return false
+      },
+      reopen: { _ in XCTFail("Never quit, never reopened") })
+    lifecycle.confirmTimeout = .milliseconds(200)
+    do {
+      try await lifecycle.withApplicationClosed(at: app, name: "Fixture") { XCTFail("No install") }
+      XCTFail("Expected cancellation")
+    } catch is CancellationError {}
+    do {
+      try await lifecycle.quit(at: app, name: "Fixture")
+      XCTFail("Expected cancellation")
+    } catch is CancellationError {}
+    XCTAssertTrue(promptClosed.withLock { $0 })
+  }
+
+  /// The real prompt leaves the main actor free (this test's own main-actor sleep finishes
+  /// while it is up; `runModal` would block it) and closes when its job stops. The test
+  /// bundle keeps the panel invisible.
+  @MainActor
+  func testQuitPromptKeepsTheMainActorFreeAndClosesWhenStopped() async {
+    let asking = Task { @MainActor in await QuitPrompt.ask("Fixture") }
+    try? await Task.sleep(for: .milliseconds(300))
+    asking.cancel()
+    let answer = await asking.value
+    XCTAssertFalse(answer)
+    XCTAssertFalse(
+      NSApp.windows.contains { $0.isVisible && $0 is NSPanel && $0.title == "Upkeep" },
+      "The prompt panel is closed")
   }
 
   @MainActor

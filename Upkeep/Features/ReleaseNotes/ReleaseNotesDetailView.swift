@@ -277,7 +277,7 @@ extension UpdateHistoryEntry {
     case .settingChanged(let setting, let on):
       what =
         (setting == "ignore" ? "Ignore updates " : "Update automatically ") + (on ? "on" : "off")
-    case .needsQuit: what = "Not updated: the app didn't quit"
+    case .needsQuit: what = "Not updated: the app ignored the request to quit"
     case .failed(let reason, _): what = "Failed: \(reason)"
     case .handedOff:
       // Only a record that says it opened something may claim so; older records never do.

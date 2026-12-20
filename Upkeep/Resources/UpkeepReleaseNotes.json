@@ -1,4 +1,5 @@
 {
+  "1.1.3": "Upkeep 1.1.3\n\n• The prompt asking to quit an app for its update no longer freezes Upkeep or its command line while it waits, and takes the first click even when Upkeep is in the background.\n• If you quit the app another way while the prompt is up, the prompt closes and the update carries on.\n• When an app ignores the request to quit (some menu bar apps do), Upkeep now says so by name.",
   "1.1.2": "Upkeep 1.1.2\n\n• Agents are now told that a check can install updates for apps you set to update automatically.",
   "1.1.1": "Upkeep 1.1.1\n\n• The app icon shows the release channel: orange for alpha, light blue for beta, white for the stable release.",
   "1.1.0": "Upkeep 1.1.0\n\n• Agents can ask the upkeep command and its MCP server which version they are talking to.\n• For newer MCP clients, every tool has a short title, and Check and app settings are labelled as able to change apps, because a finished check runs the automatic updates you turned on.\n• Newer MCP clients get clearer errors that name the problem, and badly formed requests never reach the app.",
