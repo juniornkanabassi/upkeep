@@ -320,6 +320,18 @@ final class ReplacementTransactionTest: XCTestCase {
       XCTFail("Expected cancellation")
     } catch is CancellationError {}
     XCTAssertTrue(promptClosed.withLock { $0 })
+
+    // A yes that arrives after Stop quits nothing either.
+    let late = AppLifecycle(
+      runningApps: { _ in
+        [.init(terminate: { XCTFail("Stopped must not terminate") }, isTerminated: { false })]
+      },
+      confirmQuit: { _ in true }, reopen: { _ in }
+    ).stopping { true }
+    do {
+      try await late.quit(at: app, name: "Fixture")
+      XCTFail("Expected cancellation")
+    } catch is CancellationError {}
   }
 
   /// The real prompt leaves the main actor free (this test's own main-actor sleep finishes

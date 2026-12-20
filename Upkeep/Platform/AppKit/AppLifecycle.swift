@@ -88,7 +88,7 @@ struct AppLifecycle: Sendable {
   @MainActor
   private func mayQuit(at url: URL, name: String) async -> Bool {
     let answer = await confirm(at: url, name: name)
-    guard answer != .no, mayProceed() else { return false }
+    guard answer != .no, !isStopped(), mayProceed() else { return false }
     return answer == .yes || isClosed(url)
   }
 
