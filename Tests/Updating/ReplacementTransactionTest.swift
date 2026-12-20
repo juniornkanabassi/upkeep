@@ -259,6 +259,40 @@ final class ReplacementTransactionTest: XCTestCase {
     XCTAssertTrue(promptClosed.withLock { $0 })
   }
 
+  /// Seen closed, then reopened before the quit: nobody agreed to quit the new copy, so it is
+  /// never sent a quit request and nothing is installed.
+  @MainActor
+  func testAppReopenedAfterQuittingElsewhereIsNeverQuitWithoutAYes() async throws {
+    let root = try disposableDirectory()
+    let app = try FixtureApp.make(in: root, version: "1.0")
+    let quitElsewhere = Mutex(false)
+    let seenClosed = Mutex(false)
+    let lifecycle = AppLifecycle(
+      runningApps: { _ in
+        if seenClosed.withLock({ $0 }) {
+          return [.init(terminate: { XCTFail("Never agreed to quit") }, isTerminated: { false })]
+        }
+        guard quitElsewhere.withLock({ $0 }) else {
+          return [.init(terminate: {}, isTerminated: { false })]
+        }
+        seenClosed.withLock { $0 = true }  // the next look finds it reopened
+        return [.init(terminate: {}, isTerminated: { true })]
+      },
+      confirmQuit: { _ in
+        try? await Task.sleep(for: .seconds(60))
+        return false
+      },
+      reopen: { _ in XCTFail("Not quit by Upkeep, not reopened") })
+    Task {
+      try? await Task.sleep(for: .milliseconds(300))
+      quitElsewhere.withLock { $0 = true }
+    }
+    do {
+      try await lifecycle.withApplicationClosed(at: app, name: "Fixture") { XCTFail("No install") }
+      XCTFail("Expected cancellation")
+    } catch is CancellationError {}
+  }
+
   /// Stop while the prompt is up closes it and quits nothing.
   @MainActor
   func testStopWhilePromptIsUpClosesItWithoutQuitting() async throws {

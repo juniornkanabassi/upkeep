@@ -104,6 +104,8 @@ final class ChromeRelaunchOperation: UpdateOperation, @unchecked Sendable {
       } catch {
         return self.finish(with: error)
       }
+      // Stopped while Chrome was closing: relaunching would apply the staged update.
+      guard !self.isCancelled else { return self.finish() }
       do { try await self.lifecycle.launch(self.appIdentifier) } catch {
         return self.finish(with: error)
       }

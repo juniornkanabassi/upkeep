@@ -28,6 +28,10 @@ struct AppLifecycle: Sendable {
   /// Nobody answering (a job started from the CLI while away) counts as Cancel, so the job
   /// ends as needsQuit instead of holding its tool lock for ever.
   var confirmTimeout: Duration = .seconds(300)
+  /// The job was stopped: an open quit prompt closes and counts as no. Prompt only.
+  var isStopped: @MainActor @Sendable () -> Bool = { false }
+
+  enum QuitAnswer: Sendable { case yes, closedElsewhere, no }
 
   static let live = AppLifecycle(
     runningApps: { url in
@@ -41,30 +45,30 @@ struct AppLifecycle: Sendable {
     reopen: { MacApplicationWorkspace.shared.openApplication(at: $0) })
 
   /// Asks without blocking the main actor, which also serves the CLI. The app quitting by
-  /// other means counts as yes (the prompt closes); `mayProceed` turning false (Stop) or no
-  /// answer in `confirmTimeout` as no. An immediate answer wins over the first look.
+  /// other means closes the prompt; Stop or no answer in `confirmTimeout` counts as no. An
+  /// immediate answer wins over the first look.
   @MainActor
-  func confirm(at url: URL, name: String) async -> Bool {
+  func confirm(at url: URL, name: String) async -> QuitAnswer {
     let ask = confirmQuit
     let limit = confirmTimeout
     let lifecycle = self
-    return await withTaskGroup(of: Bool?.self, returning: Bool.self) { group in
-      group.addTask { await ask(name) }
+    return await withTaskGroup(of: QuitAnswer?.self, returning: QuitAnswer.self) { group in
+      group.addTask { await ask(name) ? .yes : .no }
       group.addTask {
         while true {
           do { try await Task.sleep(for: .milliseconds(200)) } catch { return nil }
           let (stopped, closed) = await MainActor.run {
-            (!lifecycle.mayProceed(), lifecycle.runningApps(url).allSatisfy { $0.isTerminated() })
+            (lifecycle.isStopped(), lifecycle.isClosed(url))
           }
-          if stopped { return false }
-          if closed { return true }
+          if stopped { return .no }
+          if closed { return .closedElsewhere }
         }
       }
       group.addTask {
         do { try await Task.sleep(for: limit) } catch { return nil }
-        return false
+        return .no
       }
-      var result = false
+      var result = QuitAnswer.no
       for await answer in group {
         if let answer {
           result = answer
@@ -77,6 +81,18 @@ struct AppLifecycle: Sendable {
   }
 
   @MainActor
+  func isClosed(_ url: URL) -> Bool { runningApps(url).allSatisfy { $0.isTerminated() } }
+
+  /// A yes, or the app closed by other means and still closed: one seen closed but open
+  /// again was never agreed to be quit.
+  @MainActor
+  private func mayQuit(at url: URL, name: String) async -> Bool {
+    let answer = await confirm(at: url, name: name)
+    guard answer != .no, mayProceed() else { return false }
+    return answer == .yes || isClosed(url)
+  }
+
+  @MainActor
   func withApplicationClosed(
     at url: URL, name: String, _ install: @Sendable () async throws -> Void
   ) async throws {
@@ -84,13 +100,14 @@ struct AppLifecycle: Sendable {
     guard mayProceed() else { throw CancellationError() }
     let wasRunning = !runningApps(url).isEmpty
     if wasRunning {
-      guard await confirm(at: url, name: name), mayProceed() else { throw CancellationError() }
+      guard await mayQuit(at: url, name: name) else { throw CancellationError() }
     }
-    // Read again after the prompt: the app may have quit, or been reopened, meanwhile.
+    // Read again after the prompt, and wait on a fresh look too: a copy reopened meanwhile
+    // keeps the install from starting.
     let running = runningApps(url)
     try await ApplicationQuitLifecycle.run(
       terminate: { running.forEach { $0.terminate() } },
-      isTerminated: { running.allSatisfy { $0.isTerminated() } },
+      isTerminated: { running.allSatisfy { $0.isTerminated() } && isClosed(url) },
       reopen: {
         guard wasRunning, FileManager.default.fileExists(atPath: url.path) else { return }
         reopen(url)
@@ -113,8 +130,7 @@ extension AppLifecycle {
   /// A job stopped while its quit prompt is up closes the prompt and quits nothing.
   func stopping(when stopped: @escaping @MainActor @Sendable () -> Bool) -> AppLifecycle {
     var copy = self
-    let previous = mayProceed
-    copy.mayProceed = { !stopped() && previous() }
+    copy.isStopped = stopped
     return copy
   }
 
@@ -125,12 +141,12 @@ extension AppLifecycle {
   func quit(at url: URL, name: String) async throws -> Bool {
     guard mayProceed() else { throw CancellationError() }
     guard !runningApps(url).isEmpty else { return false }
-    guard await confirm(at: url, name: name), mayProceed() else { throw CancellationError() }
-    // Read again after the prompt: the app may have quit, or been reopened, meanwhile.
+    guard await mayQuit(at: url, name: name) else { throw CancellationError() }
+    // Read again after the prompt, and wait on a fresh look too (a copy reopened meanwhile).
     let running = runningApps(url)
     running.forEach { $0.terminate() }
     let deadline = ContinuousClock.now + timeout
-    while !running.allSatisfy({ $0.isTerminated() }) {
+    while !(running.allSatisfy({ $0.isTerminated() }) && isClosed(url)) {
       guard ContinuousClock.now < deadline else { throw AppDownloadError.applicationStillRunning }
       try? await Task.sleep(for: .milliseconds(200))
     }
