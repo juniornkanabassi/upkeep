@@ -259,6 +259,35 @@ final class ReplacementTransactionTest: XCTestCase {
     XCTAssertTrue(promptClosed.withLock { $0 })
   }
 
+  /// Stop while the prompt is up closes it and quits nothing.
+  @MainActor
+  func testStopWhilePromptIsUpClosesItWithoutQuitting() async throws {
+    let root = try disposableDirectory()
+    let app = try FixtureApp.make(in: root, version: "1.0")
+    let stopped = Mutex(false)
+    let promptClosed = Mutex(false)
+    let lifecycle = AppLifecycle(
+      runningApps: { _ in
+        [.init(terminate: { XCTFail("Stopped must not terminate") }, isTerminated: { false })]
+      },
+      confirmQuit: { _ in
+        try? await Task.sleep(for: .seconds(60))
+        promptClosed.withLock { $0 = Task.isCancelled }
+        return false
+      },
+      reopen: { _ in XCTFail("Never quit, never reopened") }
+    ).stopping { stopped.withLock { $0 } }
+    Task {
+      try? await Task.sleep(for: .milliseconds(300))
+      stopped.withLock { $0 = true }
+    }
+    do {
+      try await lifecycle.quit(at: app, name: "Fixture")
+      XCTFail("Expected cancellation")
+    } catch is CancellationError {}
+    XCTAssertTrue(promptClosed.withLock { $0 })
+  }
+
   /// The real prompt leaves the main actor free (this test's own main-actor sleep finishes
   /// while it is up; `runModal` would block it) and closes when its job stops. The test
   /// bundle keeps the panel invisible.
