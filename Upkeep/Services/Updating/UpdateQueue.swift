@@ -241,6 +241,9 @@ class UpdateQueue: OperationQueue, @unchecked Sendable {
         owner.lifecycle = owner.lifecycle.automatic(policy)
       }
     }
+    if let owner = operation as? AppLifecycleOwning {
+      owner.lifecycle = owner.lifecycle.stopping { [weak operation] in operation?.isCancelled ?? true }
+    }
     let before = readBundle(operation.appIdentifier)
 
     operation.resolveOutcome = { [weak self] operation in

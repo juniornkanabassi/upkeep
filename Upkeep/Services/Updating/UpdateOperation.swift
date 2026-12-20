@@ -76,6 +76,7 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 
   /// Ends the job as a declined quit: a cancel that is reported as needsQuit.
   func declineQuit() {
+    guard !isCancelled else { return }  // stopped while the prompt was up: a cancel
     markQuitDeclined()
     cancel()
   }

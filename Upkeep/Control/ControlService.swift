@@ -543,7 +543,7 @@ final class ControlService {
       [
         "state": "needsQuit",
         "message": .string(
-          "\(name ?? "The app") ignored the request to quit, so it was not updated. Quit it yourself (a menu bar app from its own menu), then try again."
+          "\(name ?? "The app") did not quit when Upkeep asked, so it was not updated. It may have ignored the request (some menu bar apps do) or be waiting on a save prompt. Quit it yourself, then try again."
         ),
       ]
     case .failed(let reason, let logPath):

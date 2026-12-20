@@ -340,7 +340,7 @@ extension UpdateHistoryEntry {
         status: "Failed", symbol: "xmark.circle", tint: failed)
     case .needsQuit:
       return Presentation(
-        title: "Update of \(name) didn't start", detail: "\(name) ignored the request to quit, so nothing changed. Quit it yourself, then try again.",
+        title: "Update of \(name) didn't start", detail: "\(name) didn't quit when asked (it may have ignored the request), so nothing changed. Quit it yourself, then try again.",
         status: "Stopped", symbol: "stop.circle", tint: .secondary)
     case .failed(let reason, _):
       return Presentation(

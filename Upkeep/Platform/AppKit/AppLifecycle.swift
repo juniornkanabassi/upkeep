@@ -41,18 +41,24 @@ struct AppLifecycle: Sendable {
     reopen: { MacApplicationWorkspace.shared.openApplication(at: $0) })
 
   /// Asks without blocking the main actor, which also serves the CLI. The app quitting by
-  /// other means counts as yes (the prompt closes); no answer in `confirmTimeout` as no.
+  /// other means counts as yes (the prompt closes); `mayProceed` turning false (Stop) or no
+  /// answer in `confirmTimeout` as no. An immediate answer wins over the first look.
   @MainActor
-  func confirm(_ running: [RunningApp], name: String) async -> Bool {
+  func confirm(at url: URL, name: String) async -> Bool {
     let ask = confirmQuit
     let limit = confirmTimeout
+    let lifecycle = self
     return await withTaskGroup(of: Bool?.self, returning: Bool.self) { group in
       group.addTask { await ask(name) }
       group.addTask {
-        while await !MainActor.run(body: { running.allSatisfy { $0.isTerminated() } }) {
+        while true {
           do { try await Task.sleep(for: .milliseconds(200)) } catch { return nil }
+          let (stopped, closed) = await MainActor.run {
+            (!lifecycle.mayProceed(), lifecycle.runningApps(url).allSatisfy { $0.isTerminated() })
+          }
+          if stopped { return false }
+          if closed { return true }
         }
-        return true
       }
       group.addTask {
         do { try await Task.sleep(for: limit) } catch { return nil }
@@ -76,15 +82,17 @@ struct AppLifecycle: Sendable {
   ) async throws {
     try Task.checkCancellation()
     guard mayProceed() else { throw CancellationError() }
-    let running = runningApps(url)
-    if !running.isEmpty {
-      guard await confirm(running, name: name), mayProceed() else { throw CancellationError() }
+    let wasRunning = !runningApps(url).isEmpty
+    if wasRunning {
+      guard await confirm(at: url, name: name), mayProceed() else { throw CancellationError() }
     }
+    // Read again after the prompt: the app may have quit, or been reopened, meanwhile.
+    let running = runningApps(url)
     try await ApplicationQuitLifecycle.run(
       terminate: { running.forEach { $0.terminate() } },
       isTerminated: { running.allSatisfy { $0.isTerminated() } },
       reopen: {
-        guard !running.isEmpty, FileManager.default.fileExists(atPath: url.path) else { return }
+        guard wasRunning, FileManager.default.fileExists(atPath: url.path) else { return }
         reopen(url)
       },
       install: install,
@@ -102,15 +110,24 @@ extension AppLifecycle {
     return copy
   }
 
+  /// A job stopped while its quit prompt is up closes the prompt and quits nothing.
+  func stopping(when stopped: @escaping @MainActor @Sendable () -> Bool) -> AppLifecycle {
+    var copy = self
+    let previous = mayProceed
+    copy.mayProceed = { !stopped() && previous() }
+    return copy
+  }
+
   /// Quits the app for an installer that relaunches it itself (Sparkle). Throws if the
   /// user declines or the app is still open at the timeout. Never force-kills.
   /// Returns whether the app was running, so the caller can reopen it afterwards.
   @MainActor @discardableResult
   func quit(at url: URL, name: String) async throws -> Bool {
     guard mayProceed() else { throw CancellationError() }
+    guard !runningApps(url).isEmpty else { return false }
+    guard await confirm(at: url, name: name), mayProceed() else { throw CancellationError() }
+    // Read again after the prompt: the app may have quit, or been reopened, meanwhile.
     let running = runningApps(url)
-    guard !running.isEmpty else { return false }
-    guard await confirm(running, name: name), mayProceed() else { throw CancellationError() }
     running.forEach { $0.terminate() }
     let deadline = ContinuousClock.now + timeout
     while !running.allSatisfy({ $0.isTerminated() }) {
@@ -132,7 +149,7 @@ enum ApplicationQuitLifecycle {
     install: @Sendable () async throws -> Void,
     timeout: Duration = .seconds(20)
   ) async throws {
-    // Confirmation can run a nested event loop where cancellation is accepted.
+    // Stop can arrive while the quit prompt is up.
     try Task.checkCancellation()
     defer { if isTerminated() { reopen() } }
     terminate()

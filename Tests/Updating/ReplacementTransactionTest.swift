@@ -264,14 +264,14 @@ final class ReplacementTransactionTest: XCTestCase {
   /// bundle keeps the panel invisible.
   @MainActor
   func testQuitPromptKeepsTheMainActorFreeAndClosesWhenStopped() async {
+    let prompt: (NSWindow) -> Bool = { $0.isVisible && $0 is NSPanel && $0.title == "Upkeep" }
     let asking = Task { @MainActor in await QuitPrompt.ask("Fixture") }
     try? await Task.sleep(for: .milliseconds(300))
+    XCTAssertTrue(NSApp.windows.contains(where: prompt), "The prompt panel is up")
     asking.cancel()
     let answer = await asking.value
     XCTAssertFalse(answer)
-    XCTAssertFalse(
-      NSApp.windows.contains { $0.isVisible && $0 is NSPanel && $0.title == "Upkeep" },
-      "The prompt panel is closed")
+    XCTAssertFalse(NSApp.windows.contains(where: prompt), "The prompt panel is closed")
   }
 
   @MainActor

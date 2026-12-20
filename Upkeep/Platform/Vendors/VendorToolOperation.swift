@@ -134,3 +134,5 @@ final class VendorToolOperation: UpdateOperation, @unchecked Sendable {
     Task { @MainActor in self.protection.reopenIfQuit(self.lifecycle) }
   }
 }
+
+extension VendorToolOperation: AppLifecycleOwning {}

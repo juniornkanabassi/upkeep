@@ -118,3 +118,5 @@ final class ChromeRelaunchOperation: UpdateOperation, @unchecked Sendable {
     }
   }
 }
+
+extension ChromeRelaunchOperation: AppLifecycleOwning {}
